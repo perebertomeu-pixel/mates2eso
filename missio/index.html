@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missió a escala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Lato:wght@400;700;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* VOICE: missió espacial de videojoc, tensa però clara
+   IDEA: la taula holografica de navegació d'una nau i el vol real cap al planeta
+   PICTURE: escena 3D: mapa amb quadrícula vist des de dalt; en llançar, càmera de persecució darrere la nau
+   COLOUR and TYPE: negre blavós, cian holograma, rosa neó per al regle; Chakra Petch + Lato
+   LAYOUT: escena 3D gran a l'esquerra, tauler de missió a la dreta; en mòbil, apilats */
+:root{color-scheme:dark;--bg:#05060C;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);
+ --ink:#F1F3FA;--muted:#A3A8BE;--pink:#FF2E7E;--cyan:#22D3EE;--ok:#34D399;--err:#FF5A5A;--amber:#FBBF24;--site:#226E93;
+ --lo:#EF7D16;--lg:#1F9D55;--lb:#2F7DE1;--lp:#8B54D6;--fh:'Chakra Petch','Trebuchet MS',sans-serif;--fb:'Lato',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2,h3{font-family:var(--fh);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}[hidden]{display:none!important}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF1B8,#FBBF24 55%,#B7791F);box-shadow:0 0 8px rgba(251,191,36,.55);display:inline-block;flex:none}
+.top{background:rgba(5,6,12,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px max(3vw,12px);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;background:none;border:0;padding:0;text-align:left}
+.brand svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 6px rgba(34,211,238,.8))}
+.brand b{font:700 21px/1 var(--fh);display:block;color:#fff;text-shadow:0 0 12px rgba(34,211,238,.7);white-space:nowrap}.brand small{font-size:12px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:700 16px var(--fh);white-space:nowrap}
+.tbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.tbtn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}.tbtn svg{width:20px;height:20px;flex:none}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:14px max(3vw,12px) 24px}
+.foot{background:var(--site);color:#fff;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px max(3vw,12px)}
+.card,.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}.muted{color:var(--muted)}
+.btn{min-height:46px;border-radius:12px;border:0;padding:10px 16px;font:700 15px var(--fh);letter-spacing:.03em;background:var(--cyan);color:#04121A;box-shadow:0 0 22px rgba(34,211,238,.3)}
+.btn.pink{background:var(--pink);color:#fff;box-shadow:0 0 22px rgba(255,46,126,.35)}.btn.alt{background:var(--panel2);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+.btn.lv{background:var(--c);color:#fff;box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}.btn:disabled{opacity:.45;cursor:default}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);display:inline-block;flex:none}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 16px;margin-top:14px}summary{font:600 17px var(--fh);padding:14px 0;cursor:pointer}
+details ul,details ol{margin:0 0 14px;padding-left:22px;color:#D9DCE8}details li{margin:5px 0}
+
+.stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage.plan #gl{cursor:crosshair}
+.hero-txt{position:absolute;left:clamp(16px,4vw,44px);top:50%;transform:translateY(-50%);z-index:4;max-width:min(46%,470px);pointer-events:none}
+.hero-txt h1{font-size:clamp(30px,4.2vw,54px);color:#fff;text-shadow:0 0 12px rgba(34,211,238,.7),0 0 34px rgba(34,211,238,.35)}
+.hero-txt p{font-size:17px;color:#D9DCE8;margin:12px 0 0}.hero-txt b{color:var(--pink)}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,6,12,.88),rgba(5,6,12,.25) 50%,transparent 70%);pointer-events:none;z-index:2}
+.scalebox{position:absolute;left:12px;top:12px;z-index:3;background:rgba(5,6,12,.8);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:700 14px var(--fh);pointer-events:none}
+.scalebox span{display:block;color:var(--cyan)}
+.maptools{position:absolute;right:12px;bottom:12px;z-index:3;display:flex;gap:8px}
+.mbtn{min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(5,6,12,.85);padding:6px 12px;font:600 13px var(--fh)}
+.tip{position:absolute;left:12px;bottom:12px;z-index:3;background:rgba(5,6,12,.75);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:600 13px var(--fh);color:var(--muted);pointer-events:none}
+.banner{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:5;font:700 clamp(22px,3.4vw,40px)/1 var(--fh);letter-spacing:.06em;text-align:center;pointer-events:none;color:#fff;text-shadow:0 0 12px var(--c),0 0 32px var(--c);animation:ban .5s ease-out}
+.banner small{display:block;font:700 15px var(--fh);color:var(--c);margin-top:8px;letter-spacing:.08em}
+@keyframes ban{from{opacity:0;transform:translate(-50%,10px) scale(.9)}}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.lvl{display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.lvl::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--c);box-shadow:0 0 16px var(--c)}
+.tag{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--muted)}
+.lvl h3{font-size:21px}.lvl p{margin:0;color:var(--muted);font-size:15px}
+.lvl .ex{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 14px var(--fh)}
+.lvl .rec{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-top:auto;color:var(--muted)}
+.stars{color:var(--amber);letter-spacing:2px;font-size:18px}.stars i{color:rgba(255,255,255,.15);font-style:normal}
+.qtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.hchip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:600 15px var(--fh)}
+.hchip.streak{border-color:var(--amber);color:var(--amber)}.nocalc{font:600 13px var(--fb);color:var(--muted)}.nocalc svg{width:18px;height:18px;flex:none}
+.prog{display:flex;gap:6px;align-items:center;margin-left:auto;font:600 14px var(--fh);color:var(--muted)}
+.prog i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);display:inline-block}.prog i.ok{background:var(--ok)}.prog i.ko{background:var(--err)}.prog i.cur{background:var(--cyan)}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;align-items:start}
+.layout.menu{grid-template-columns:minmax(0,1fr)}
+.brief h2{font-size:24px;margin:2px 0 6px}
+.brief .k{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.brief .k div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+.brief .k b{font-family:var(--fh);color:var(--cyan);text-align:right}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);margin-top:10px}
+.inp{display:flex;align-items:center;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.inp:focus-within{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.inp input{flex:1;border:0;outline:0;background:transparent;font:700 19px var(--fh);color:#fff;padding:9px 10px;min-height:44px;width:100%;text-align:right}
+.inp span{padding:0 10px;font-size:14px;color:var(--muted);white-space:nowrap}
+.inp.ok{border-color:var(--ok)}.inp.bad{border-color:var(--err)}
+.gauge{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--pink));transition:width .3s}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:16px;border:1px solid transparent}.fb:empty{display:none}
+.fb.good{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.45);color:#A7F3D0}.fb.bad{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.45);color:#FFC2C2}.fb.info{background:var(--panel2);border-color:var(--line)}
+.fb .why{display:block;font:700 15px var(--fh);margin-top:4px;color:#fff}
+.hint{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}.hint b{color:var(--amber)}
+.acts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.acts .btn{flex:1}
+.shake{animation:shake .35s linear 1}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.end{max-width:560px;margin:24px auto;text-align:center}.end .bigst{font-size:56px;letter-spacing:8px;color:var(--amber);line-height:1}.end .bigst i{color:rgba(255,255,255,.12);font-style:normal}
+.end h2{font-size:30px;margin:12px 0}.end p{font-size:18px;margin:6px 0;color:#D9DCE8}.badge{display:inline-block;border:1px solid var(--amber);color:var(--amber);font:700 15px var(--fh);border-radius:8px;padding:4px 12px}
+body.easy{font-family:'Atkinson Hyperlegible',Verdana,sans-serif;font-size:19px;line-height:1.75;letter-spacing:.03em;word-spacing:.12em}
+body.easy .brief .k div,body.easy .hint,body.easy .fb,body.easy .lvl p{font-size:19px}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.levels{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.hero-txt{top:14px;transform:none;right:14px;max-width:none}.hero-txt p{display:none}.shade{background:linear-gradient(180deg,rgba(5,6,12,.85),transparent 60%)}
+ .brand small,.tbtn .lbl,.nocalc .lbl{display:none}.brand b{font-size:16px}.tip{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <button class="brand" id="goHome" aria-label="Missió a escala, menú"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 30 30 8"/><path d="M26 8h4v4"/><circle cx="8" cy="30" r="3" fill="#22D3EE"/><path d="M12 20v4M16 16v4M20 12v4" stroke="#FF2E7E"/></svg><span><b>MISSIÓ A ESCALA</b><small>SA2 · Proporcionalitat</small></span></button>
+ <span class="pill" title="Monedes guardades en aquest navegador"><span class="coin"></span><span id="coins">0</span></span>
+ <button class="tbtn" id="bEasy" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18 9 5l5 13M6 13h6M16 18v-6m0 0a3 3 0 1 1 3 3h-3"/></svg><span class="lbl">Lectura fàcil</span></button>
+ <button class="tbtn" id="bSound" aria-pressed="false" aria-label="So"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path id="sndWaves" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span class="lbl">So</span></button>
+</header>
+<main>
+ <div class="qtop" id="hudTop" hidden><span class="hchip" id="gLevel"></span><span class="hchip"><span class="coin"></span><span id="gRound">0</span></span><span class="hchip streak" id="gStreak" hidden></span>
+  <span class="hchip nocalc" title="Si surts de la pàgina amb una missió oberta, aquella missió val 0 punts."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01M3 3l18 18"/></svg><span class="lbl">Sense calculadora: no surtis</span></span><div class="prog" id="gProg"></div></div>
+ <div class="layout menu" id="layout">
+  <div class="stage" id="stage">
+   <canvas id="gl" aria-label="Escena 3D de la missió. Arrossega des de la nau per mesurar amb el regle."></canvas><canvas id="ov" aria-hidden="true"></canvas>
+   <div class="shade" id="shade"></div>
+   <div class="hero-txt" id="heroTxt"><h1>Combustible just, ni una gota més</h1><p>Mesura la ruta al mapa, passa-la a <b>distància real</b> amb l'escala i carrega el combustible exacte. Si en falta, la nau es queda a mig camí.</p></div>
+   <div class="scalebox" id="scaleBox" hidden></div>
+   <div class="tip" id="tip" hidden>Arrossega des de la nau per mesurar</div>
+   <div class="maptools" id="tools" hidden><button class="mbtn" id="bSnap">Posa el regle</button></div>
+  </div>
+  <div class="card brief" id="brief" hidden>
+   <span class="tag" id="mTag"></span><h2 id="mTitle"></h2><div class="k" id="mData"></div>
+   <div class="fb bad" id="warn" role="alert" hidden></div>
+   <label class="field">Distància real<div class="inp" id="iD"><input id="inD" inputmode="decimal" autocomplete="off" placeholder="?"><span>milions de km</span></div></label>
+   <label class="field">Combustible<div class="inp" id="iF"><input id="inF" inputmode="decimal" autocomplete="off" placeholder="?"><span>tones</span></div></label>
+   <div class="gauge" aria-hidden="true"><i id="gauge"></i></div>
+   <div class="hint" id="hint" hidden></div><div class="fb" id="fb" aria-live="polite"></div>
+   <div class="acts"><button class="btn alt" id="bHint">Pista (−3 <span class="coin" style="width:13px;height:13px"></span>)</button><button class="btn pink" id="bGo">Carrega i llança</button><button class="btn" id="bNext" hidden>Següent missió →</button></div>
+  </div>
+ </div>
+ <section id="vMenu">
+  <div class="levels" id="levels"></div>
+  <details><summary>Com es juga</summary><ol>
+   <li>Cada quadradet de la quadrícula del mapa fa <b>1 cm del mapa</b>.</li>
+   <li>Arrossega des de la nau fins a la destinació per mesurar amb el <b>regle</b>. Quan hi arribes, el regle s'hi enganxa.</li>
+   <li>Amb l'escala calcula la distància real; amb el consum de la nau, el combustible.</li>
+   <li>Prem <b>Carrega i llança</b> i mira el vol. Tens 3 intents. <b>Sense calculadora:</b> si surts de la pàgina amb una missió oberta, aquella missió val 0 punts.</li></ol></details>
+  <details><summary>Per al professorat</summary><ul>
+   <li>Lliga l'<b>Activitat 5 (Escales)</b> amb la proporcionalitat: mesura → distància real (escala) → combustible (consum).</li>
+   <li><b>Taronja:</b> “1 cm = … milions de km”, distàncies senceres, consum senzill. <b>Verda:</b> escala 1 : N, mig cm i pas per la unitat en el consum. <b>Lila:</b> escala gràfica (barra que s'ha de mesurar) i reserva en percentatge.</li>
+   <li>El vol en 3D fa servir el combustible que posa l'alumne: amb poc, la nau s'atura on s'acaba; amb massa, arriba però compta com a error. Botó “Posa el regle” per a dificultats motrius.</li>
+   <li>Textures dels planetes: Solar System Scope (CC BY 4.0) · NASA. Nau i fons: generats amb Gemini. Cap dada personal.</li></ul></details>
+ </section>
+ <section id="vEnd" hidden><div class="card end"><div class="bigst" id="eStars"></div><h2 id="eTitle"></h2><p id="eLine"></p><p id="eCoins"></p><div id="eRec"></div>
+  <div class="acts" style="justify-content:center"><button class="btn pink" id="eAgain">Torna a jugar</button><button class="btn alt" id="eNextLv">Nivell següent</button><button class="btn alt" id="eMenu">Menú</button></div></div></section>
+</main>
+<footer class="foot"><span>Mates 2n ESO · Institut L'Estatut</span><span>SA2 · El sistema solar a escala</span></footer>
+
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const grp=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+function num(x,dec=2){const r=Math.round(x*10**dec)/10**dec;let [i,f]=String(Math.abs(r)).split('.');if(i.length>4)i=grp(i);return (r<0?'−':'')+i+(f?','+f:'')}
+function parse(s){s=String(s).trim().replace(/\s| /g,'').replace(',','.');if(s===''||!/^\d*\.?\d+$/.test(s))return NaN;return Number(s)}
+const dec1=x=>Math.abs(x*10-Math.round(x*10))<1e-9;
+
+/* ---------- desat i so ---------- */
+const KEY='missio3d.v1';let S={coins:0,best:{},stars:{},easy:false,sound:false};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&typeof r==='object')S=Object.assign(S,r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let AC=null;const ac=()=>AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+function tone(seq,type){if(!S.sound)return;try{ac();let t=AC.currentTime;seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.8})}catch(e){}}
+const sOk=()=>tone([[660,.1],[880,.1],[1320,.25]]),sBad=()=>tone([[196,.16],[165,.22]],'square'),sTap=()=>tone([[1200,.03]]);
+function sEngine(d){if(!S.sound)return;try{ac();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(60,t);o.frequency.exponentialRampToValueAtTime(150,t+d*.6);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+
+/* ---------- missions ---------- */
+const DEST=[{id:'mart',n:'Mart'},{id:'jupiter',n:'Júpiter'},{id:'estacio',n:'l\'estació Orió'},{id:'saturn',n:'Saturn'},{id:'neptu',n:'Neptú'},{id:'venus',n:'Venus'}];
+const LV={1:{c:'var(--lo)',col:'taronja',name:'Escala donada',d:'Mesura, multiplica per l\'escala i calcula el combustible.',ex:'1 cm = 10 milions de km · 1 t cada 10 milions de km'},
+ 2:{c:'var(--lg)',col:'verda',name:'Escala 1 : N',d:'Interpreta l\'escala numèrica. El consum demana pas per la unitat.',ex:'1 : 2 000 000 000 000 · 3 t cada 20 milions de km'},
+ 3:{c:'var(--lp)',col:'lila',name:'Escala gràfica i reserva',d:'Mesura la barra de l\'escala i afegeix-hi combustible de reserva.',ex:'barra = 100 milions de km · +10 % de reserva'}};
+const NM=6;
+function place(D){for(let t=0;t<300;t++){const sx=1.6+Math.random()*2,sy=2.2+Math.random()*7,a=(Math.random()*.9-.45)*Math.PI*.6,tx=sx+D*Math.cos(a),ty=sy+D*Math.sin(a);if(tx>1.4&&tx<18.6&&ty>1.4&&ty<9.9)return {sx,sy,tx,ty}}return {sx:2,sy:5.6,tx:2+D,ty:5.6}}
+function mission(l,dest){for(let t=0;t<300;t++){let D,s,cons,res=0,scaleTxt,bar=null;
+ if(l===1){D=4+Math.floor(Math.random()*12);s=pick([10,20,50]);cons=pick([[1,10],[2,10],[1,5],[3,10]]);scaleTxt=`1 cm = ${s} milions de km`}
+ else if(l===2){D=pick([4.5,5,5.5,6.5,7,7.5,8.5,9,9.5,10.5,11,11.5,12.5,13,13.5]);s=pick([10,20,50]);cons=pick([[3,20],[4,50],[3,40],[5,100],[7,20]]);scaleTxt=`1 : ${grp(String(s*1e11))}`}
+ else{D=pick([5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,11,12,13,14]);const k=pick([2,4,5]);s=100/k;bar=k;cons=pick([[2,25],[3,50],[1,20],[4,25]]);res=pick([10,20,25,50]);scaleTxt='barra = 100 milions de km'}
+ const real=D*s,base=real*cons[0]/cons[1],fuel=base*(1+res/100);if(!dec1(real)||!dec1(fuel)||fuel<.5)continue;
+ const hint=l===1?`Mesura amb el regle: la ruta fa <b>${num(D,1)}</b> cm. Cada cm són ${s} milions de km: multiplica. Després pensa quants grups de ${cons[1]} milions de km hi ha; a cada grup li toquen ${cons[0]} t.`
+  :l===2?`1 : ${grp(String(s*1e11))} vol dir que 1 cm del mapa són ${grp(String(s*1e11))} cm reals. Treu 5 zeros (km) i 6 més (milions de km): <b>1 cm = ${s} milions de km</b>. Per al combustible fes el pas per la unitat: ${cons[0]} t ÷ ${cons[1]} = tones per cada milió de km.`
+  :`Mesura la barra de l'escala amb el regle (fa ${bar} cm): 1 cm = 100 ÷ ${bar} = <b>${num(s)} milions de km</b>. Calcula el combustible del viatge i afegeix-hi el ${res} % (multiplica per ${num(1+res/100)}).`;
+ return {l,dest,D,s,cons,res,bar,real,fuel,base,scaleTxt,hint,why:`${num(D,1)} cm × ${num(s)} = ${num(real,1)} milions de km · ${num(real,1)} × ${cons[0]} ÷ ${cons[1]} = ${num(base,2)} t${res?` · +${res} % = ${num(fuel,2)} t`:''}`,...place(D)}}}
+function makeRound(l){const ds=[...DEST].sort(()=>Math.random()-.5);return Array.from({length:NM},(_,i)=>mission(l,ds[i%ds.length]))}
+
+/* ================= ESCENA 3D ================= */
+const stage=$('#stage'),cv=$('#gl'),ov=$('#ov'),og=ov.getContext('2d');
+let R;try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x020309);
+const cam=new THREE.PerspectiveCamera(32,16/9,.05,2000);
+const TL=new THREE.TextureLoader();const tex=(f)=>{const t=TL.load('tex/'+f);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+function glowTex(c1,c2){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,c1);gr.addColorStop(.3,c2);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const MW=20,MH=11.25,CX=MW/2,CZ=MH/2;
+const W3=(x,y,h=0)=>new THREE.Vector3(x,h,y);
+let ship,shipGlow=[],dest,destRing,earth,barGroup,trail,planets={};
+if(R){
+ R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.toneMapping=THREE.ACESFilmicToneMapping;
+ // estrelles
+ const sp=new Float32Array(6000*3);for(let i=0;i<6000;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(400+Math.random()*600);sp.set([v.x+CX,v.y,v.z+CZ],i*3)}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.3,sizeAttenuation:false,transparent:true,opacity:.85})));
+ // mapa holografic
+ const bg=new THREE.Mesh(new THREE.PlaneGeometry(MW*2.4,MH*2.4),new THREE.MeshBasicMaterial({map:tex('mapa.jpg'),color:0x9aa6c0}));bg.rotation.x=-Math.PI/2;bg.position.set(CX,-.05,CZ);scene.add(bg);
+ const lines=[];for(let i=0;i<=MW;i++){lines.push(i,0,0,i,0,MH)}for(let j=0;j<=11;j++){lines.push(0,0,j,MW,0,j)}
+ const gG=new THREE.BufferGeometry();gG.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));
+ scene.add(new THREE.LineSegments(gG,new THREE.LineBasicMaterial({color:0x22D3EE,transparent:true,opacity:.16})));
+ const big=[];for(let i=0;i<=MW;i+=5){big.push(i,.001,0,i,.001,MH)}for(let j=0;j<=10;j+=5){big.push(0,.001,j,MW,.001,j)}big.push(0,.001,MH,MW,.001,MH);
+ const bG=new THREE.BufferGeometry();bG.setAttribute('position',new THREE.Float32BufferAttribute(big,3));scene.add(new THREE.LineSegments(bG,new THREE.LineBasicMaterial({color:0x22D3EE,transparent:true,opacity:.42})));
+ scene.add(new THREE.AmbientLight(0x8090b0,.35));const sun=new THREE.DirectionalLight(0xfff1dd,3);sun.position.set(-20,14,-6);scene.add(sun);
+ // planetes
+ ['terra','mart','jupiter','saturn','neptu','venus'].forEach(id=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,64,32),new THREE.MeshStandardMaterial({map:tex(id+'.jpg'),roughness:1}));
+  if(id==='saturn'){const rg=new THREE.RingGeometry(1.24,2.27,128,1);const pos=rg.attributes.position,uv=rg.attributes.uv,v=new THREE.Vector3();for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k);uv.setXY(k,(v.length()-1.24)/1.03,.5)}
+   const ring=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({map:tex('anells.png'),side:THREE.DoubleSide,transparent:true,roughness:1,depthWrite:false}));ring.rotation.x=-Math.PI/2+.45;m.add(ring)}
+  m.visible=false;scene.add(m);planets[id]=m});
+ const st=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex('estacio.webp'),transparent:true,depthWrite:false}));st.rotation.x=-Math.PI/2;st.visible=false;scene.add(st);planets.estacio=st;
+ earth=planets.terra;
+ destRing=new THREE.Mesh(new THREE.RingGeometry(.92,1,64),new THREE.MeshBasicMaterial({color:0xFF2E7E,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));destRing.rotation.x=-Math.PI/2;scene.add(destRing);
+ // nau (imatge de Gemini, vista des de dalt)
+ ship=new THREE.Group();const nt=tex('nau.webp');const nm=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5*284/420),new THREE.MeshBasicMaterial({map:nt,transparent:true,depthWrite:false}));nm.rotation.x=-Math.PI/2;ship.add(nm);
+ [-.16,.16].forEach(z=>{const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(200,255,255,1)','rgba(34,211,238,.7)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));g.position.set(-.72,.05,z);g.scale.set(.45,.45,1);ship.add(g);shipGlow.push(g)});
+ scene.add(ship);
+ // barra d'escala (nivell lila)
+ barGroup=new THREE.Group();scene.add(barGroup);
+ // estela
+ const N=400,tp=new Float32Array(N*3);const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tp,3));
+ trail={pts:new THREE.Points(tg,new THREE.PointsMaterial({map:glowTex('rgba(255,255,255,1)','rgba(34,211,238,.6)'),color:0x9ff3ff,size:.22,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})),arr:[],N};scene.add(trail.pts);
+}
+function resize(){if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();const d=Math.min(window.devicePixelRatio||1,2);ov.width=w*d;ov.height=h*d;ov._d=d}
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- director de càmera ---------- */
+const look=new THREE.Vector3(CX,0,CZ);let camGoal={p:new THREE.Vector3(CX,30,CZ+.001),l:new THREE.Vector3(CX,0,CZ)},camK=2.2;
+function planPose(){const hv=Math.tan(cam.fov*Math.PI/360);const H=Math.max(MH/2/hv,MW/cam.aspect/2/hv)*1.03;return {p:new THREE.Vector3(CX,H,CZ+H*.015),l:new THREE.Vector3(CX,0,CZ)}}
+let mode='menu',G=null,ruler=null,drag=false,fly=null,t0=performance.now();
+function setPlan(){mode='plan';stage.classList.add('plan');$('#tip').hidden=$('#tools').hidden=false;const p=planPose();camGoal=p;camK=2.6}
+function heroPose(t){const m=planets.mart;const a=Math.PI*.92+Math.sin(t*.12)*.35;return {p:new THREE.Vector3(m.position.x+Math.cos(a)*11,m.position.y+2+Math.sin(t*.2)*.4,m.position.z+Math.sin(a)*11),l:m.position.clone().add(new THREE.Vector3(0,-.6,-4.6))}}
+
+/* ---------- bucle ---------- */
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);if(!R||document.hidden)return;const dt=Math.min(.05,(now-last)/1000);last=now;const t=(now-t0)/1000;
+ Object.values(planets).forEach(p=>{if(p.geometry.type==='SphereGeometry')p.rotation.y+=dt*.25;else p.rotation.z+=dt*.15});
+ if(mode==='menu'){const hp=heroPose(t);camGoal=hp;camK=1.2;
+  const m=planets.mart;const a=-t*.35;ship.position.set(m.position.x+Math.cos(a)*2.9,m.position.y+.3+Math.sin(t)*.1,m.position.z+Math.sin(a)*2.9);ship.rotation.y=-a+Math.PI*0;ship.lookAt(ship.position.x+Math.sin(a),ship.position.y,ship.position.z-Math.cos(a));ship.rotateY(-Math.PI/2);emit(dt,1)}
+ if(fly)stepFly(now,dt);
+ shipGlow.forEach(g=>{const s=(fly&&fly.phase==='go'||mode==='menu'?.6:.38)+Math.random()*.08;g.scale.set(s,s,1)});
+ if(destRing&&G&&G.m){const s=1+.12*Math.sin(t*3);destRing.scale.setScalar(destR*1.45*s);destRing.material.opacity=.45+.3*Math.sin(t*3)}
+ stepTrail(dt);
+ const k=RM?1:1-Math.exp(-dt*camK);cam.position.lerp(camGoal.p,k);look.lerp(camGoal.l,k);cam.lookAt(look);
+ R.render(scene,cam);drawOverlay(t)}
+requestAnimationFrame(frame);
+function emit(dt,rate){if(RM)return;const back=new THREE.Vector3(-.8,0,0).applyQuaternion(ship.quaternion).add(ship.position);for(let i=0;i<2*rate;i++)trail.arr.push({p:back.clone().add(new THREE.Vector3((Math.random()-.5)*.15,(Math.random()-.5)*.1,(Math.random()-.5)*.15)),l:1})}
+function stepTrail(dt){const a=trail&&trail.arr;if(!a)return;for(let i=a.length-1;i>=0;i--){a[i].l-=dt*1.4;if(a[i].l<=0)a.splice(i,1)}if(a.length>trail.N)a.splice(0,a.length-trail.N);
+ const pos=trail.pts.geometry.attributes.position;for(let i=0;i<trail.N;i++){const q=a[i];if(q)pos.setXYZ(i,q.p.x,q.p.y,q.p.z);else pos.setXYZ(i,0,-999,0)}pos.needsUpdate=true}
+
+/* ---------- capa 2D (regle, etiquetes) ---------- */
+function scr(v){const p=v.clone().project(cam);return [(p.x+1)/2*ov.width,(1-p.y)/2*ov.height,p.z]}
+function drawOverlay(t){const d=ov._d||1;og.clearRect(0,0,ov.width,ov.height);if(!G||!G.m||mode==='menu')return;const m=G.m;
+ if(mode==='plan'){const [tx,ty]=scr(W3(m.tx,m.ty,.6));og.font=`700 ${13*d}px "Chakra Petch",sans-serif`;og.textAlign='center';og.fillStyle='#fff';og.shadowColor='#000';og.shadowBlur=6;og.fillText(m.dest.n.replace("l'",'').toUpperCase(),tx,ty-destR*0+(-28*d));og.shadowBlur=0;
+  if(m.bar){const [a,ay]=scr(W3(.8,10.6)),[b]=scr(W3(.8+m.bar,10.6));og.font=`700 ${12*d}px "Chakra Petch",sans-serif`;og.textAlign='left';og.fillStyle='#fff';og.fillText('100 milions de km',a,ay-12*d)}}
+ if(ruler&&mode==='plan'){const A=scr(W3(m.sx,m.sy)),Bp=scr(W3(ruler.x,ruler.y));const L=Math.hypot(ruler.x-m.sx,ruler.y-m.sy);
+  og.strokeStyle='rgba(255,46,126,.95)';og.lineWidth=3*d;og.beginPath();og.moveTo(A[0],A[1]);og.lineTo(Bp[0],Bp[1]);og.stroke();
+  const ux=(ruler.x-m.sx)/(L||1),uy=(ruler.y-m.sy)/(L||1);for(let i=0;i<=L*2+1e-9;i++){const px=m.sx+ux*i*.5,py=m.sy+uy*i*.5;const P1=scr(W3(px,py)),P2=scr(W3(px-uy*(i%2?.12:.25),py+ux*(i%2?.12:.25)));og.lineWidth=2*d;og.beginPath();og.moveTo(P1[0],P1[1]);og.lineTo(P2[0],P2[1]);og.stroke()}
+  const txt=num(L,1)+' cm';og.font=`700 ${16*d}px "Chakra Petch",sans-serif`;const tw=og.measureText(txt).width,lx=(A[0]+Bp[0])/2,ly=(A[1]+Bp[1])/2-18*d;
+  og.fillStyle='rgba(5,6,12,.88)';og.fillRect(lx-tw/2-8*d,ly-17*d,tw+16*d,24*d);og.fillStyle=ruler.snap?'#34D399':'#FF2E7E';og.textAlign='center';og.fillText(txt,lx,ly)}}
+
+/* ---------- regle ---------- */
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function toMap(e){const r=cv.getBoundingClientRect();const v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(v,cam);const hit=new THREE.Vector3();ray.ray.intersectPlane(plane,hit);return {x:hit.x,y:hit.z}}
+function setRuler(p){const m=G.m;if(Math.hypot(p.x-m.tx,p.y-m.ty)<.5){ruler={x:m.tx,y:m.ty,snap:true}}else{const L=Math.round(Math.hypot(p.x-m.sx,p.y-m.sy)*10)/10,a=Math.atan2(p.y-m.sy,p.x-m.sx);ruler={x:m.sx+L*Math.cos(a),y:m.sy+L*Math.sin(a),snap:false}}}
+cv.addEventListener('pointerdown',e=>{if(mode!=='plan'||!G||!G.m)return;drag=true;cv.setPointerCapture(e.pointerId);setRuler(toMap(e))});
+cv.addEventListener('pointermove',e=>{if(drag)setRuler(toMap(e))});
+cv.addEventListener('pointerup',()=>{if(drag){drag=false;if(ruler&&ruler.snap)sTap()}});
+$('#bSnap').onclick=()=>{if(mode==='plan'&&G&&G.m){ruler={x:G.m.tx,y:G.m.ty,snap:true};sTap()}};
+
+/* ---------- col·locar una missió ---------- */
+let destR=.6;
+function stageMission(m){Object.values(planets).forEach(p=>p.visible=false);
+ earth.visible=true;earth.scale.setScalar(.42);earth.position.copy(W3(m.sx-.55,m.sy+.35,0));
+ dest=planets[m.dest.id];dest.visible=true;destR=m.dest.id==='jupiter'?.75:m.dest.id==='saturn'?.6:m.dest.id==='estacio'?.7:.55;
+ if(m.dest.id==='estacio')dest.scale.set(destR*2.1,destR*2.1,1);else dest.scale.setScalar(destR);dest.position.copy(W3(m.tx,m.ty,0));
+ destRing.position.copy(W3(m.tx,m.ty,.01));destRing.visible=true;
+ const a=Math.atan2(m.ty-m.sy,m.tx-m.sx);ship.position.copy(W3(m.sx,m.sy,.12));ship.rotation.set(0,-a,0);
+ while(barGroup.children.length)barGroup.remove(barGroup.children[0]);
+ if(m.bar){const pts=[W3(.8,10.6,.02),W3(.8+m.bar,10.6,.02),W3(.8,10.4,.02),W3(.8,10.8,.02),W3(.8+m.bar,10.4,.02),W3(.8+m.bar,10.8,.02)];const g=new THREE.BufferGeometry().setFromPoints(pts);barGroup.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff})))}
+ trail.arr.length=0}
+
+/* ---------- vol ---------- */
+function launchFly(stop,cb){const m=G.m;const A=W3(m.sx,m.sy,.12),Bv=W3(m.tx,m.ty,.12),dir=Bv.clone().sub(A).normalize();const full=A.distanceTo(Bv)-destR*1.2;
+ mode='fly';stage.classList.remove('plan');$('#tip').hidden=$('#tools').hidden=true;fly={s:performance.now(),A,dir,dist:Math.max(.5,full)*stop,stop,phase:'intro',cb,dur:RM?.05:Math.max(1.4,3.4*stop)}}
+function stepFly(now,dt){const f=fly,el=(now-f.s)/1000;
+ if(f.phase==='intro'){const back=f.dir.clone().multiplyScalar(-3.4);camGoal={p:ship.position.clone().add(back).add(new THREE.Vector3(0,1.9,0)),l:ship.position.clone().add(f.dir.clone().multiplyScalar(3))};camK=3;if(el>(RM?0:1.1)){f.phase='go';f.s=now;sEngine(f.dur+.5)}return}
+ if(f.phase==='go'){const p=Math.min(1,el/f.dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;ship.position.copy(f.A).add(f.dir.clone().multiplyScalar(f.dist*e));ship.position.y=.12+Math.sin(e*Math.PI)*.35;emit(dt,3);
+  const back=f.dir.clone().multiplyScalar(-3.2);camGoal={p:ship.position.clone().add(back).add(new THREE.Vector3(0,1.6,0)),l:ship.position.clone().add(f.dir.clone().multiplyScalar(3))};camK=5;
+  if(p>=1){f.phase='end';f.s=now;f.ok=f.stop>=.999}return}
+ if(f.phase==='end'){if(f.ok){const a=el*.5+Math.atan2(f.dir.z,f.dir.x)+Math.PI;camGoal={p:dest.position.clone().add(new THREE.Vector3(Math.cos(a)*3.2,1.4,Math.sin(a)*3.2)),l:dest.position.clone()};camK=2}
+  else{ship.rotation.y+=dt*.6;camGoal={p:ship.position.clone().add(new THREE.Vector3(0,4.5,2.5)),l:ship.position.clone()};camK=2}
+  if(!f.done&&el>(RM?.05:1.6)){f.done=true;f.cb&&f.cb()}}}
+
+/* ---------- interfície del joc ---------- */
+const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+function showMenu(){mode='menu';G=null;ruler=null;fly=null;stage.classList.remove('plan');$('#layout').classList.add('menu');$('#brief').hidden=true;$('#hudTop').hidden=true;$('#vMenu').hidden=false;$('#vEnd').hidden=true;stage.hidden=false;
+ $('#heroTxt').hidden=false;$('#shade').hidden=false;$('#scaleBox').hidden=$('#tip').hidden=$('#tools').hidden=true;
+ if(R){Object.values(planets).forEach(p=>p.visible=false);const m=planets.mart;m.visible=true;m.scale.setScalar(2);m.position.set(CX+3,2.2,CZ-1);destRing.visible=false;ship.position.set(CX,0,CZ)}
+ $('#coins').textContent=S.coins;
+ $('#levels').innerHTML=[1,2,3].map(l=>{const v=LV[l];return `<article class="card lvl" style="--c:${v.c}"><span class="tag"><span class="dot"></span>Fitxa ${v.col}</span><h3>Nivell ${l} · ${v.name}</h3><p>${v.d}</p><div class="ex">${v.ex}</div><div class="rec"><span class="stars">${starStr(S.stars[l]||0)}</span><span>Rècord <b style="color:#fff">${S.best[l]||0}</b></span></div><button class="btn lv" data-l="${l}">Juga</button></article>`}).join('');resize()}
+$('#levels').onclick=e=>{const b=e.target.closest('[data-l]');if(b)start(+b.dataset.l)};
+function start(l){G={l,ms:makeRound(l),i:0,res:[],round:0,streak:0};$('#vMenu').hidden=true;$('#vEnd').hidden=true;stage.hidden=false;$('#layout').classList.remove('menu');$('#brief').hidden=false;$('#hudTop').hidden=false;
+ $('#heroTxt').hidden=true;$('#shade').hidden=true;$('#scaleBox').hidden=$('#tip').hidden=$('#tools').hidden=false;$('#gLevel').innerHTML=`<span class="dot" style="--c:${LV[l].c}"></span>Nivell ${l} · ${LV[l].name}`;resize();load();window.scrollTo(0,0)}
+function prog(){$('#gProg').innerHTML=`<span>${Math.min(G.i+1,NM)}/${NM}</span>`+G.ms.map((m,i)=>`<i class="${G.res[i]===true?'ok':G.res[i]===false?'ko':i===G.i?'cur':''}"></i>`).join('');$('#gRound').textContent=G.round;const s=$('#gStreak');s.hidden=G.streak<2;s.textContent='Ratxa ×'+G.streak}
+function load(){const m=G.ms[G.i];G.m=m;G.tries=0;G.hint=false;G.live=true;G.left=false;ruler=null;fly=null;prog();if(R)stageMission(m);setPlan();clearBanner();
+ $('#scaleBox').innerHTML=m.bar?'ESCALA GRÀFICA<span>mesura la barra de baix</span>':`ESCALA<span>${m.scaleTxt}</span>`;
+ $('#mTag').innerHTML=`<span class="dot" style="--c:${LV[G.l].c}"></span>Missió ${G.i+1}`;$('#mTitle').textContent='Destinació: '+m.dest.n.charAt(0).toUpperCase()+m.dest.n.slice(1);
+ $('#mData').innerHTML=`<div><span>Escala</span><b>${m.bar?'barra = 100 milions de km':m.scaleTxt}</b></div><div><span>Consum de la nau</span><b>${m.cons[0]} t cada ${m.cons[1]} milions de km</b></div>${m.res?`<div><span>Reserva obligatòria</span><b>+${m.res} %</b></div>`:''}`;
+ ['inD','inF'].forEach(id=>{const i=$('#'+id);i.value='';i.disabled=false});['iD','iF'].forEach(id=>$('#'+id).className='inp');
+ $('#warn').hidden=true;$('#hint').hidden=true;$('#fb').className='fb';$('#fb').textContent='';$('#gauge').style.width='0';
+ $('#bGo').hidden=false;$('#bGo').disabled=false;$('#bHint').hidden=false;$('#bHint').disabled=false;$('#bNext').hidden=true}
+function fb(c,h){const f=$('#fb');f.className='fb '+c;f.innerHTML=h}
+const near=(v,a)=>Math.abs(v-a)<=Math.max(Math.abs(a)*.005,.01);
+function banner(t,s,c){clearBanner();const d=document.createElement('div');d.className='banner';d.id='banner';d.style.setProperty('--c',c);d.innerHTML=`${t}<small>${s}</small>`;stage.appendChild(d)}
+function clearBanner(){const b=$('#banner');if(b)b.remove()}
+function launch(){if(!G||!G.live||mode==='fly')return;const m=G.m,d=parse($('#inD').value),f=parse($('#inF').value);
+ if(isNaN(d)||isNaN(f)){fb('info','Escriu la distància real i el combustible (pots fer servir la coma per als decimals).');return}
+ const okD=near(d,m.real),okF=near(f,m.fuel);$('#iD').className='inp '+(okD?'ok':'bad');$('#iF').className='inp '+(okF?'ok':'bad');$('#gauge').style.width=Math.min(100,f/m.fuel*80)+'%';
+ const stop=Math.max(.12,Math.min(1,f/m.fuel));$('#bGo').disabled=true;fb('info','Llançament en curs…');
+ if(!R){result(okD,okF,f);return}
+ launchFly(stop,()=>{result(okD,okF,f)})}
+function result(okD,okF,f){const m=G.m;
+ if(okD&&okF){let pts=[10,6,3][Math.min(G.tries,2)];if(G.hint)pts=Math.max(1,pts-3);const clean=!G.left&&!G.tries&&!G.hint;G.streak=clean?G.streak+1:0;const sb=Math.min(Math.max(G.streak-1,0),3)*2,tot=G.left?0:pts+sb;
+  S.coins+=tot;G.round+=tot;G.res[G.i]=!G.left;save();$('#coins').textContent=S.coins;close1();
+  if(G.left){sBad();fb('bad',`<b>Arribada perfecta, però val 0 punts</b> perquè has sortit de la pàgina.<span class="why">${m.why}</span>`)}
+  else{sOk();banner('ARRIBADA PERFECTA',`+${tot} monedes${G.streak>=2?' · ratxa ×'+G.streak:''}`,'#34D399');fb('good',`<b>Missió complerta!</b> +${tot} monedes${sb?` · ${sb} de ratxa`:''}.<span class="why">${m.why}</span>`)}prog();return}
+ G.tries++;G.streak=0;sBad();const c=$('#brief');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+ const msgF=f<m.fuel&&!okF?'La nau s\'ha quedat sense combustible abans d\'arribar.':!okF?'Has carregat massa combustible: la nau anava massa pesada.':'';const msgD=okD?'':'La distància real no és correcta.';
+ banner(f<m.fuel&&!okF?'SENSE COMBUSTIBLE':'MISSIÓ FALLIDA',msgD&&!msgF?'distància incorrecta':msgF?'':'','#FF5A5A');
+ if(G.tries>=3){G.res[G.i]=false;close1();$('#inD').value=num(m.real,1);$('#inF').value=num(m.fuel,2);fb('bad',`<b>Missió fallida.</b> ${msgD} ${msgF}<span class="why">${m.why}</span>`);prog();return}
+ fb('bad',`${msgD} ${msgF} Et ${3-G.tries===1?'queda 1 intent':'queden '+(3-G.tries)+' intents'}. Torna a planificar.`);prog();
+ setTimeout(()=>{if(G&&G.live){fly=null;stageMission(m);setPlan();clearBanner();$('#bGo').disabled=false}},1400)}
+function close1(){G.live=false;['inD','inF'].forEach(id=>$('#'+id).disabled=true);$('#bGo').hidden=true;$('#bHint').hidden=true;$('#bNext').hidden=false;$('#bNext').textContent=G.i>=NM-1?'Veure resultats →':'Següent missió →'}
+$('#bGo').onclick=launch;
+['inD','inF'].forEach(id=>{$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(id==='inD')$('#inF').focus();else launch()}});$('#'+id).addEventListener('input',()=>{$('#'+(id==='inD'?'iD':'iF')).className='inp'})});
+$('#bHint').onclick=()=>{if(!G.live)return;G.hint=true;$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+G.m.hint;$('#bHint').disabled=true};
+$('#bNext').onclick=()=>{G.i++;if(G.i>=NM)end();else load()};
+let LAST=1;
+function end(){const l=G.l,ok=G.res.filter(Boolean).length,ratio=G.round/(NM*10),stars=ok===0?0:ratio>=.75?3:ratio>=.45?2:1,rec=G.round>(S.best[l]||0);if(rec)S.best[l]=G.round;S.stars[l]=Math.max(S.stars[l]||0,stars);save();LAST=l;
+ $('#eStars').innerHTML=starStr(stars);$('#eTitle').textContent=['Cal repassar la navegació','Bona feina, pilot','Molt bé, pilot!','Pilot d\'elit!'][stars];
+ $('#eLine').textContent=`Has completat ${ok} de ${NM} missions al nivell ${l} (${LV[l].name}).`;$('#eCoins').innerHTML=`Has guanyat <b>${G.round}</b> monedes.`;
+ $('#eRec').innerHTML=rec&&G.round>0?'<span class="badge">NOU RÈCORD</span>':`<span class="muted">Rècord del nivell: ${S.best[l]||0}</span>`;$('#eNextLv').hidden=l>=3;
+ G=null;mode='menu';stage.hidden=true;$('#brief').hidden=true;$('#hudTop').hidden=true;$('#vEnd').hidden=false;clearBanner()}
+$('#eAgain').onclick=()=>start(LAST);$('#eNextLv').onclick=()=>start(LAST+1);$('#eMenu').onclick=()=>showMenu();$('#goHome').onclick=()=>{clearBanner();showMenu()};
+window.__M={get G(){return G},makeRound,get mode(){return mode}};
+
+/* ---------- sense calculadora ---------- */
+function leave(){if(!G||!G.live||G.left)return;G.left=true;G.streak=0;prog();const w=$('#warn');w.hidden=false;w.innerHTML='Has sortit de la pàgina: aquesta missió val <b>0 punts</b>. Pots acabar-la igualment per practicar.';sBad()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});addEventListener('blur',leave);setInterval(()=>{if(G&&G.live&&!document.hasFocus())leave()},400);
+
+function applyPrefs(){document.body.classList.toggle('easy',S.easy);$('#bEasy').setAttribute('aria-pressed',S.easy);$('#bSound').setAttribute('aria-pressed',S.sound);$('#sndWaves').style.opacity=S.sound?1:.25;$('#coins').textContent=S.coins}
+$('#bEasy').onclick=()=>{S.easy=!S.easy;save();applyPrefs()};$('#bSound').onclick=()=>{S.sound=!S.sound;save();applyPrefs();sTap()};
+applyPrefs();showMenu();
+</script>
+</body>
+</html>

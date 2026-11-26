@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistema solar a escala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Lato:wght@400;700;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+/* VOICE: centre de control d'una missió espacial; videojoc seriós amb dades reals
+   IDEA: un planetari 3D que es pot girar i que es "trenca" quan el poses a escala real
+   PICTURE: escena 3D en temps real amb textures reals (NASA/Solar System Scope); paret de classe en 3D
+   COLOUR and TYPE: negre espai, cian dominant, rosa neó d'accent; Chakra Petch (HUD) + Lato (text del Sites)
+   LAYOUT: escena 3D gran a dalt, pestanyes i controls a sota; en mòbil, apilat */
+:root{color-scheme:dark;--bg:#05060C;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);
+ --ink:#F1F3FA;--muted:#A3A8BE;--pink:#FF2E7E;--cyan:#22D3EE;--ok:#34D399;--err:#FF5A5A;--amber:#FBBF24;--site:#226E93;
+ --lo:#EF7D16;--lg:#1F9D55;--lb:#2F7DE1;--lp:#8B54D6;--fh:'Chakra Petch','Trebuchet MS',sans-serif;--fb:'Lato',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2,h3{font-family:var(--fh);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+[hidden]{display:none!important}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF1B8,#FBBF24 55%,#B7791F);box-shadow:0 0 8px rgba(251,191,36,.55);display:inline-block;flex:none}
+.top{background:rgba(5,6,12,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px max(3vw,12px);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;background:none;border:0;padding:0;text-align:left}
+.brand svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 6px rgba(34,211,238,.8))}
+.brand b{font:700 21px/1 var(--fh);display:block;color:#fff;text-shadow:0 0 12px rgba(34,211,238,.7);white-space:nowrap}
+.brand small{font-size:12px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:700 16px var(--fh);white-space:nowrap}
+.tbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.tbtn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.tbtn svg{width:20px;height:20px;flex:none}
+nav.tabs{display:flex;gap:6px;max-width:1240px;margin:12px auto 0;padding:0 max(3vw,12px);width:100%;overflow-x:auto}
+.tab{flex:none;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:8px 14px;font:600 15px var(--fh);color:var(--muted);display:flex;align-items:center;gap:8px}
+.tab b{color:var(--cyan)}
+.tab[aria-selected=true]{color:#fff;border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.25) inset}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:12px max(3vw,12px) 24px}
+.foot{background:var(--site);color:#fff;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px max(3vw,12px)}
+.foot a{color:#fff}
+
+/* escena 3D */
+.stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;height:min(62vh,560px);min-height:360px}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,0);text-align:center;white-space:nowrap;font:700 13px var(--fh);color:#fff;text-shadow:0 0 6px #000,0 0 2px #000;pointer-events:auto;cursor:pointer;padding-top:4px}
+.lb::before{content:"";position:absolute;left:50%;top:-14px;width:12px;height:12px;margin-left:-6px;border:1.5px solid rgba(34,211,238,.9);border-radius:50%;opacity:var(--ring,0)}
+.lb small{display:block;font:600 11px var(--fb);color:#BFC6DA}
+.lb.out{color:#FF8A8A}.lb.dark{color:#0E1220;text-shadow:0 0 6px rgba(255,255,255,.8)}.lb.dark small{color:#2A3146}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none;z-index:3}
+.hud div{background:rgba(5,6,12,.75);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:600 14px var(--fh)}
+.hud b{color:var(--cyan)}
+.hero-txt{position:absolute;left:clamp(16px,4vw,44px);top:50%;transform:translateY(-50%);z-index:4;max-width:min(46%,470px);pointer-events:none}
+.hero-txt h1{font-size:clamp(30px,4.2vw,52px);color:#fff;text-shadow:0 0 12px rgba(34,211,238,.7),0 0 34px rgba(34,211,238,.35)}
+.hero-txt p{font-size:17px;color:#D9DCE8;margin:12px 0 0}
+.hero-txt b{color:var(--pink)}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,6,12,.85),rgba(5,6,12,.2) 50%,transparent 70%);pointer-events:none;z-index:2}
+.info{position:absolute;right:12px;bottom:12px;z-index:4;width:min(320px,calc(100% - 24px));background:rgba(5,6,12,.82);backdrop-filter:blur(8px);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:12px;padding:12px 14px}
+.info h3{font-size:20px}.info p{margin:6px 0 0;font-size:14px;color:#D9DCE8}
+.info .x{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--muted);font-size:20px;min-width:32px;min-height:32px}
+.info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0 0;font-size:14px}.info dt{color:var(--muted)}.info dd{margin:0;text-align:right;font-family:var(--fh)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:600 15px var(--fh);color:var(--muted);z-index:1}
+
+/* panells */
+.card,.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.muted{color:var(--muted)}
+.btn{min-height:46px;border-radius:12px;border:0;padding:10px 16px;font:700 15px var(--fh);letter-spacing:.03em;background:var(--cyan);color:#04121A;box-shadow:0 0 22px rgba(34,211,238,.3)}
+.btn.pink{background:var(--pink);color:#fff;box-shadow:0 0 22px rgba(255,46,126,.35)}
+.btn.alt{background:var(--panel2);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+.btn.lv{background:var(--c);color:#fff;box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.btn:disabled{opacity:.45;cursor:default}
+.tog{min-height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:8px 14px;font:700 15px var(--fh);display:inline-flex;align-items:center;gap:10px}
+.tog i{width:40px;height:22px;border-radius:99px;background:rgba(255,255,255,.15);position:relative;flex:none;transition:background .2s}
+.tog i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog[aria-pressed=true]{border-color:var(--pink);color:#fff}.tog[aria-pressed=true] i{background:var(--pink)}.tog[aria-pressed=true] i::after{transform:translateX(18px)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:6px 12px;font:600 14px var(--fh)}
+.chip[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.inp{display:flex;align-items:center;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.inp:focus-within{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.inp input,.inp select{flex:1;border:0;outline:0;background:transparent;font:700 18px var(--fh);color:#fff;padding:9px 10px;min-height:44px;width:100%}
+.inp select option{background:#11131C}
+.inp span{padding:0 10px;font-size:14px;color:var(--muted);white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);display:inline-block;flex:none}
+.status{border-radius:12px;padding:10px 12px;font-weight:700;border:1px solid}
+.status.ok{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.5);color:#A7F3D0}
+.status.ko{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.5);color:#FFC2C2}
+.res div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.res b{font-family:var(--fh)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-size:13px}td.out{color:var(--err)}
+.scroll{overflow-x:auto}
+.wallgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.mode{display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.mode::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--c);box-shadow:0 0 14px var(--c)}
+.mode .n{font:700 13px var(--fh);color:var(--c);letter-spacing:.08em}.mode h3{font-size:22px}.mode p{margin:0;color:var(--muted);font-size:15px}.mode .btn{margin-top:auto}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 16px;margin-top:14px}
+summary{font:600 17px var(--fh);padding:14px 0;cursor:pointer}
+details ul{margin:0 0 14px;padding-left:22px;color:#D9DCE8}details li{margin:5px 0}
+
+/* repte */
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lvl{display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.lvl::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--c);box-shadow:0 0 16px var(--c)}
+.tag{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--muted)}
+.lvl h3{font-size:21px}.lvl p{margin:0;color:var(--muted);font-size:15px}
+.lvl .rec{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-top:auto;color:var(--muted)}
+.stars{color:var(--amber);letter-spacing:2px;font-size:18px}.stars i{color:rgba(255,255,255,.15);font-style:normal}
+.qtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.hchip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:600 15px var(--fh)}
+.hchip.streak{border-color:var(--amber);color:var(--amber)}
+.nocalc{font:600 13px var(--fb);color:var(--muted)}.nocalc svg{width:18px;height:18px;flex:none}
+.prog{display:flex;gap:6px;align-items:center;margin-left:auto;font:600 14px var(--fh);color:var(--muted)}
+.prog i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.14);display:inline-block}
+.prog i.ok{background:var(--ok)}.prog i.ko{background:var(--err)}.prog i.cur{background:var(--cyan)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.qcard{position:relative;overflow:hidden}
+.globe{position:absolute;right:-26px;top:-26px;width:170px;height:170px;border-radius:50%;background-size:200% 100%;animation:spin 18s linear infinite;box-shadow:inset -34px -10px 50px rgba(0,0,0,.9),inset 8px 4px 20px rgba(255,255,255,.15),0 0 40px rgba(34,211,238,.15)}
+@keyframes spin{to{background-position:-200% 0}}
+.qtxt{font-size:19px;line-height:1.55;position:relative;max-width:32ch;margin:6px 0 14px}.qtxt b{color:var(--cyan)}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:16px;border:1px solid transparent}.fb:empty{display:none}
+.fb.good{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.45);color:#A7F3D0}
+.fb.bad{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.45);color:#FFC2C2}
+.fb.info{background:var(--panel2);border-color:var(--line)}
+.fb .why{display:block;font:700 16px var(--fh);margin-top:4px;color:#fff}
+.hint{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}.hint b{color:var(--amber)}
+.acts{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.acts .btn{flex:1}
+.shake{animation:shake .35s linear 1}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.burst{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:50;animation:burst 1.5s ease-out forwards}
+.burst b{display:block;font:700 54px/1 var(--fh);color:#fff;text-shadow:0 0 10px var(--cyan),0 0 30px var(--cyan)}
+.burst span{display:block;font:700 18px var(--fh);color:var(--cyan);letter-spacing:.08em;margin-top:6px}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+.end{max-width:560px;margin:24px auto;text-align:center}
+.end .bigst{font-size:56px;letter-spacing:8px;color:var(--amber);line-height:1}.end .bigst i{color:rgba(255,255,255,.12);font-style:normal}
+.end h2{font-size:30px;margin:12px 0}.end p{font-size:18px;margin:6px 0;color:#D9DCE8}
+.badge{display:inline-block;border:1px solid var(--amber);color:var(--amber);font:700 15px var(--fh);border-radius:8px;padding:4px 12px}
+
+body.easy{font-family:'Atkinson Hyperlegible',Verdana,sans-serif;font-size:19px;line-height:1.75;letter-spacing:.03em;word-spacing:.12em}
+body.easy .qtxt{font-size:22px}body.easy .hint,body.easy .fb,body.easy .mode p,body.easy .lvl p{font-size:19px}
+@media(max-width:900px){.grid2,.qgrid{grid-template-columns:minmax(0,1fr)}.modes,.levels,.wallgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.stage{height:420px}.hero-txt{top:16px;transform:none;max-width:none;right:16px}.hero-txt p{font-size:15px}.shade{background:linear-gradient(180deg,rgba(5,6,12,.9),transparent 55%)}
+ .brand small,.tbtn .lbl,.nocalc .lbl,.hm{display:none}.brand b{font-size:16px}.info{left:12px;width:auto}
+ table.stack thead{display:none}table.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}table.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between}table.stack td::before{content:attr(data-l);color:var(--muted);font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <button class="brand" id="goHome" aria-label="Sistema solar a escala, inici">
+  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"><circle cx="20" cy="20" r="5" fill="#22D3EE"/><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(-20 20 20)"/><circle cx="35" cy="14.5" r="2.3" fill="#FF2E7E" stroke="none"/></svg>
+  <span><b>SISTEMA SOLAR<span class="hm"> A ESCALA</span></b><small>SA2 · Proporcionalitat</small></span>
+ </button>
+ <span class="pill" title="Monedes del repte, guardades en aquest navegador"><span class="coin"></span><span id="coins">0</span></span>
+ <button class="tbtn" id="bEasy" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 18 9 5l5 13M6 13h6M16 18v-6m0 0a3 3 0 1 1 3 3h-3"/></svg><span class="lbl">Lectura fàcil</span></button>
+ <button class="tbtn" id="bSound" aria-pressed="false" aria-label="So"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path id="sndWaves" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span class="lbl">So</span></button>
+</header>
+<nav class="tabs" role="tablist" aria-label="Modes">
+ <button class="tab" role="tab" data-t="inici" aria-selected="true">Inici</button>
+ <button class="tab" role="tab" data-t="real"><b>1</b> A mida real</button>
+ <button class="tab" role="tab" data-t="paret"><b>2</b> La paret de classe</button>
+ <button class="tab" role="tab" data-t="repte"><b>3</b> Repte de càlcul</button>
+</nav>
+<main>
+ <div class="stage" id="stage">
+  <div class="loading" id="loading">Carregant el sistema solar…</div>
+  <canvas id="gl" aria-label="Sistema solar en 3D. Arrossega per girar, roda o pinça per ampliar, clica un planeta per anar-hi."></canvas>
+  <div id="labels"></div>
+  <div class="shade" id="shade"></div>
+  <div class="hero-txt" id="heroTxt"><h1>El sistema solar no cap a la paret… o sí?</h1><p>Gira'l, apropa't als planetes i després posa'l <b>a escala real</b>. Per representar-lo a classe haureu de triar bé l'escala.</p></div>
+  <div class="hud" id="hud" hidden><div id="hudL"></div><div id="hudR"></div></div>
+  <div class="info" id="info" hidden><button class="x" id="infoX" aria-label="Tanca">×</button><h3 id="iName"></h3><dl id="iData"></dl><p id="iFact"></p></div>
+ </div>
+
+ <section id="v-inici">
+  <div class="modes">
+   <article class="card mode" style="--c:var(--cyan)"><span class="n">MODE 1</span><h3>A mida real</h3><p>Comença amb la vista dels llibres i transforma-la, en directe, a distàncies i mides reals. Clica un planeta per visitar-lo.</p><button class="btn" data-go="real">Explora en 3D</button></article>
+   <article class="card mode" style="--c:var(--pink)"><span class="n">MODE 2</span><h3>La paret de classe</h3><p>Tria l'escala i mira en 3D on quedaria cada planeta a la paret de l'aula. Hi cap tot? Es veuen?</p><button class="btn pink" data-go="paret">Prova escales</button></article>
+   <article class="card mode" style="--c:var(--amber)"><span class="n">MODE 3</span><h3>Repte de càlcul</h3><p>Calcula distàncies i mides a escala, sense calculadora. Tres nivells, com les fitxes.</p><button class="btn" style="background:var(--amber)" data-go="repte">Accepta el repte</button></article>
+  </div>
+  <details><summary>Per al professorat</summary><ul>
+   <li><b>Mode 1:</b> escena 3D (Three.js) amb textures reals. Els interruptors “Distàncies reals” i “Mides reals” transformen la vista de llibre a l'escala real de manera independent; amb tots dos activats no es veu cap planeta (el HUD indica quants píxels faria la Terra). Clicar un planeta hi porta la càmera, també a mida real.</li>
+   <li><b>Mode 2:</b> simulador del repte final amb una paret en 3D. Escala de distàncies “1 cm = … milions de km” i escala de mides separada o la mateixa. Taula copiable per al grup.</li>
+   <li><b>Mode 3:</b> taronja (escala donada), verd (1 : N i triar escala per a la paret), lila (escala de mides). Dades arrodonides; “sense calculadora” actiu.</li>
+   <li>Textures: Solar System Scope (CC BY 4.0), basades en imatges de la NASA. Dades: NASA. Cap dada personal.</li>
+  </ul></details>
+ </section>
+
+ <section id="v-real" hidden>
+  <div class="grid2">
+   <div class="box"><h3 style="margin-bottom:10px">Transforma la vista</h3>
+    <div class="row"><button class="tog" id="tD" aria-pressed="false"><i></i>Distàncies reals</button><button class="tog" id="tS" aria-pressed="false"><i></i>Mides reals</button></div>
+    <p class="muted" id="realMsg" style="margin:10px 0"></p>
+    <div class="row"><button class="btn" id="bLight">Viatja amb la llum fins a Neptú</button><button class="btn alt" id="bOrbit">Atura les òrbites</button><button class="btn alt" id="bReset">Vista general</button></div>
+    <p class="muted" style="margin:10px 0 0;font-size:14px">Visita un planeta:</p><div class="chips" id="visit"></div>
+   </div>
+   <div class="box"><h3>I si el Sol fos…</h3>
+    <div class="field" style="margin-top:8px">Tria un objecte per al Sol<div class="inp"><select id="selObj"></select></div></div>
+    <div class="res" id="objRes" style="margin-top:10px"></div></div>
+  </div>
+ </section>
+
+ <section id="v-paret" hidden>
+  <div class="wallgrid">
+   <label class="field">Amplada de la paret<div class="inp"><input id="wW" inputmode="decimal"><span>m</span></div></label>
+   <label class="field">Escala de distàncies: 1 cm =<div class="inp"><input id="wD" inputmode="decimal"><span>milions de km</span></div></label>
+   <label class="field" id="fS">Escala de mides: 1 cm =<div class="inp"><input id="wS" inputmode="decimal"><span>km</span></div></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="tog" id="tSame" aria-pressed="false"><i></i>La mateixa escala per a mides i distàncies</button><span class="muted" id="wScales"></span></div>
+  <div class="grid2"><div class="box"><div id="wStatus"></div><p class="muted" id="wTip" style="margin:10px 0 0"></p></div>
+   <div class="box"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Taula per al grup</h3><button class="btn alt" id="bCopy">Copia la taula</button></div><div class="scroll"><table class="stack" id="wTable"></table></div></div></div>
+ </section>
+
+ <section id="v-repte" hidden>
+  <div id="rMenu"><div class="levels" id="levels"></div><details><summary>Dades arrodonides que farem servir</summary><div class="scroll" style="padding-bottom:12px"><table id="dataTable"></table></div></details></div>
+  <div id="rGame" hidden>
+   <div class="qtop"><span class="hchip" id="gLevel"></span><span class="hchip"><span class="coin"></span><span id="gRound">0</span></span><span class="hchip streak" id="gStreak" hidden></span>
+    <span class="hchip nocalc" title="Si surts de la pàgina o canvies de pestanya amb una pregunta oberta, aquella pregunta val 0 punts."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01M3 3l18 18"/></svg><span class="lbl">Sense calculadora: no surtis</span></span><div class="prog" id="gProg"></div></div>
+   <div class="qgrid"><div class="card qcard" id="qcard"><div class="globe" id="globe" aria-hidden="true"></div><div class="tag" id="qtag"></div><div class="qtxt" id="qtxt"></div>
+    <div class="fb bad" id="warn" role="alert" hidden style="margin:0 0 10px"></div>
+    <div class="inp"><input id="qin" inputmode="decimal" autocomplete="off" aria-label="Resposta" placeholder="?"><span id="qun"></span></div>
+    <div class="hint" id="hint" hidden></div><div class="fb" id="fb" aria-live="polite"></div>
+    <div class="acts"><button class="btn alt" id="bHint">Pista (−3 <span class="coin" style="width:13px;height:13px"></span>)</button><button class="btn pink" id="bCheck">Comprova</button><button class="btn" id="bNext" hidden>Següent →</button></div></div>
+    <div class="box"><h3>Dades arrodonides</h3><div class="scroll"><table id="dataSide"></table></div></div></div>
+  </div>
+  <div id="rEnd" hidden><div class="card end"><div class="bigst" id="eStars"></div><h2 id="eTitle"></h2><p id="eLine"></p><p id="eCoins"></p><div id="eRec"></div>
+   <div class="acts" style="justify-content:center"><button class="btn pink" id="eAgain">Torna a jugar</button><button class="btn alt" id="eNextLv">Nivell següent</button><button class="btn alt" id="eMenu">Nivells</button></div></div></div>
+ </section>
+</main>
+<footer class="foot"><span>Mates 2n ESO · Institut L'Estatut</span><span>Textures: Solar System Scope (CC BY 4.0) · NASA</span></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- dades (NASA) ---------- */
+// D diàmetre km · d distància mitjana al Sol (milions de km) · P període orbital (dies) · Dr/dr arrodonits per al repte · bR/bD vista de llibre
+const B=[
+ {id:'sol',n:'Sol',D:1392700,d:0,Dr:1400000,dr:0,bR:16,bD:0,f:'Conté el 99,8 % de la massa del sistema solar. Hi cabrien 1,3 milions de Terres.'},
+ {id:'mercuri',n:'Mercuri',D:4879,d:57.9,P:88,Dr:4900,dr:58,bR:1.3,bD:42,f:'El planeta més proper al Sol. Un any hi dura només 88 dies.'},
+ {id:'venus',n:'Venus',D:12104,d:108.2,P:225,Dr:12100,dr:108,bR:2.3,bD:60,f:'El planeta més calent: uns 465 °C, per culpa del seu efecte hivernacle.'},
+ {id:'terra',n:'Terra',D:12756,d:149.6,P:365,Dr:12800,dr:150,bR:2.4,bD:80,f:'La llum del Sol triga 8 minuts i 19 segons a arribar-hi.'},
+ {id:'mart',n:'Mart',D:6792,d:227.9,P:687,Dr:6800,dr:228,bR:1.7,bD:100,f:'El planeta vermell. Té el volcà més gran conegut, l\'Olympus Mons.'},
+ {id:'jupiter',n:'Júpiter',D:142984,d:778.5,P:4333,Dr:143000,dr:778,bR:7.5,bD:140,f:'El més gran: hi cabrien més de 1.300 Terres. La Gran Taca Vermella és una tempesta.'},
+ {id:'saturn',n:'Saturn',D:120536,d:1432,P:10759,Dr:120500,dr:1430,bR:6.4,bD:185,f:'Els seus anells fan uns 280.000 km d\'amplada però menys d\'1 km de gruix.'},
+ {id:'ura',n:'Urà',D:51118,d:2867,P:30687,Dr:51100,dr:2870,bR:4,bD:225,f:'Gira tombat de costat: el seu eix està inclinat 98°.'},
+ {id:'neptu',n:'Neptú',D:49528,d:4515,P:60190,Dr:49500,dr:4500,bR:3.9,bD:262,f:'El més llunyà. Té els vents més ràpids del sistema solar, de més de 2.000 km/h.'}
+];
+const P=B.slice(1),byId=Object.fromEntries(B.map(b=>[b.id,b]));
+
+/* ---------- format ---------- */
+const grp=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+function num(x,dec=2){if(!isFinite(x))return '—';const r=Math.round(x*10**dec)/10**dec;let [i,f]=String(Math.abs(r)).split('.');if(i.length>4)i=grp(i);return (r<0?'−':'')+i+(f?','+f:'')}
+function sig(x,n=3){if(!x)return 0;const p=Math.floor(Math.log10(Math.abs(x)))-n+1,m=10**p;return Math.round(x/m)*m}
+function sigNum(x,n=3){const v=sig(x,n);const dec=Math.max(0,-Math.floor(Math.log10(Math.abs(v)||1))+n-1);return num(v,Math.min(dec,6))}
+function len(cm){if(cm<1)return sigNum(cm*10,2)+' mm';if(cm<100)return sigNum(cm,3)+' cm';if(cm<100000)return sigNum(cm/100,3)+' m';return sigNum(cm/100000,3)+' km'}
+function parse(s){s=String(s).trim().replace(/\s| /g,'').replace(',','.');if(s===''||!/^\d*\.?\d+$/.test(s))return NaN;return Number(s)}
+function dur(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+' h ':'')+(h||m?m+' min ':'')+x+' s'}
+
+/* ---------- desat i so ---------- */
+const KEY='sistemasolar3d.v1';
+let S={coins:0,best:{},stars:{},easy:false,sound:false,wall:{W:8,D:10,S:20000,same:false}};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&typeof r==='object')S=Object.assign(S,r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let AC=null;
+function tone(seq,type){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.8})}catch(e){}}
+const sOk=()=>tone([[660,.1],[880,.1],[1320,.25]]),sBad=()=>tone([[196,.16],[165,.22]],'square'),sTap=()=>tone([[1200,.03]]),sWhoosh=()=>tone([[220,.4],[440,.5]],'triangle');
+
+/* ================= MOTOR 3D ================= */
+const cv=$('#gl'),stage=$('#stage');
+let R;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'})}catch(e){$('#loading').textContent='Aquest ordinador no pot mostrar el 3D. Els modes 2 i 3 funcionen igual.'}
+const TL=new THREE.TextureLoader();
+let pending=0;const tex=(f,cs=true)=>{pending++;const t=TL.load('tex/'+f,()=>{if(--pending<=0)$('#loading').hidden=true},undefined,()=>{if(--pending<=0)$('#loading').hidden=true});if(cs)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+const U=1000; // 1 unitat d'escena = 1.000 km
+function glowTex(c1,c2){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,c1);gr.addColorStop(.25,c2);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+
+// --- escena del sistema solar
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(50,1,.01,5e8);
+let ctr;
+const sys={bodies:{},orbits:{}};
+let tD=0,tS=0,TD=0,TS=0,orbOn=!RM,focus=null,light=null,wallMode=false;
+if(R){
+ R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
+ ctr=new OrbitControls(cam,cv);ctr.enableDamping=true;ctr.dampingFactor=.08;ctr.minDistance=.5;ctr.maxDistance=2e8;ctr.zoomSpeed=1.2;
+ // fons
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(4e8,48,24),new THREE.MeshBasicMaterial({map:tex('estels.jpg'),side:THREE.BackSide,color:0x777788,depthWrite:false}));scene.add(sky);sys.sky=sky;
+ const sp=new Float32Array(9000);for(let i=0;i<3000;i++){const v=new THREE.Vector3().randomDirection().multiplyScalar(3e8);sp.set([v.x,v.y,v.z],i*3)}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+ scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,transparent:true,opacity:.8,depthWrite:false})));
+ scene.add(new THREE.AmbientLight(0x404060,.25));
+ const sunL=new THREE.PointLight(0xfff2dd,3.2,0,0);scene.add(sunL);
+ // Sol
+ const sun=new THREE.Mesh(new THREE.SphereGeometry(1,64,32),new THREE.MeshBasicMaterial({map:tex('sol.jpg'),color:0xffffff}));scene.add(sun);
+ const g1=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,230,170,1)','rgba(255,150,40,.45)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sun.add(g1);g1.scale.set(5,5,1);
+ const star=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,240,200,1)','rgba(255,170,60,.6)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,sizeAttenuation:false}));star.scale.set(.05,.05,1);scene.add(star);
+ sys.bodies.sol={mesh:sun,b:byId.sol,ang:0};sys.star=star;
+ // planetes
+ P.forEach((p,i)=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,64,32),new THREE.MeshStandardMaterial({map:tex(p.id+'.jpg'),roughness:1,metalness:0}));
+  const grp=new THREE.Group();grp.add(m);scene.add(grp);
+  if(p.id==='saturn'){const rg=new THREE.RingGeometry(1.24,2.27,128,1);const pos=rg.attributes.position,uv=rg.attributes.uv,v=new THREE.Vector3();for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k);uv.setXY(k,(v.length()-1.24)/(2.27-1.24),.5)}
+   const ring=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({map:tex('anells.png'),side:THREE.DoubleSide,transparent:true,roughness:1,depthWrite:false}));ring.rotation.x=-Math.PI/2+.47;m.add(ring)}
+  if(p.id==='ura')m.rotation.z=1.7;
+  const pts=[];for(let k=0;k<=256;k++){const a=k/256*Math.PI*2;pts.push(new THREE.Vector3(Math.cos(a),0,Math.sin(a)))}
+  const orb=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x22D3EE,transparent:true,opacity:.22,depthWrite:false}));scene.add(orb);
+  sys.bodies[p.id]={mesh:m,grp,b:p,ang:i*.9+.4};sys.orbits[p.id]=orb});
+ cam.position.set(0,140,330);ctr.target.set(0,0,0);
+}
+const lerpLog=(a,b,t)=>Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*t);
+const rad=(b,t)=>lerpLog(b.bR,b.D/2/U,t);
+const orbR=(b,t)=>lerpLog(b.bD,b.d*1e6/U,t);
+function layout(dt){
+ const ts=tS,td=tD;
+ const sun=sys.bodies.sol;const rs=rad(byId.sol,ts);sun.mesh.scale.setScalar(rs);sun.mesh.rotation.y+=dt*.05;
+ P.forEach(p=>{const o=sys.bodies[p.id];if(orbOn)o.ang+=dt*.9*365/p.P*.15;const R0=orbR(p,td),r=rad(p,ts);
+  o.grp.position.set(Math.cos(o.ang)*R0,0,Math.sin(o.ang)*R0);o.mesh.scale.setScalar(r);o.mesh.rotation.y+=dt*.3;sys.orbits[p.id].scale.setScalar(R0)});
+ const pxSun=projPx(new THREE.Vector3(),rs);sys.star.visible=pxSun<3;
+}
+const tmpV=new THREE.Vector3();
+function projPx(pos,r){const d=tmpV.copy(pos).sub(cam.position).length();const H=cv.clientHeight||1;return r/d*(H/2)/Math.tan(cam.fov*Math.PI/360)*2}
+// càmera animada
+let camAnim=null;
+function flyTo(target,dist,dir,dur=1.4){const from={p:cam.position.clone(),t:ctr.target.clone()};const d=dir||cam.position.clone().sub(ctr.target).normalize();
+ const toT=target.clone(),toP=target.clone().add(d.clone().multiplyScalar(dist));camAnim={s:performance.now(),dur:RM?.01:dur*1000,from,toT,toP,dF:from.p.distanceTo(from.t),dT:dist}}
+function stepCam(){if(!camAnim)return;const p=Math.min(1,(performance.now()-camAnim.s)/camAnim.dur),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+ ctr.target.lerpVectors(camAnim.from.t,camAnim.toT,e);const dir=camAnim.from.p.clone().sub(camAnim.from.t).normalize().lerp(camAnim.toP.clone().sub(camAnim.toT).normalize(),e).normalize();
+ const dist=lerpLog(camAnim.dF,camAnim.dT,e);cam.position.copy(ctr.target).add(dir.multiplyScalar(dist));if(p>=1)camAnim=null}
+function fitAll(dur,td){const t=td===undefined?TD:td,R0=orbR(byId.neptu,t);flyTo(new THREE.Vector3(),R0*(t?2.3:1.45),new THREE.Vector3(0,.5,1).normalize(),dur)}
+function sysSize(){const R0=orbR(byId.neptu,tD);return R0}
+
+// --- escena de la paret
+const wscene=new THREE.Scene();wscene.background=new THREE.Color(0x0b0d14);
+const wcam=new THREE.PerspectiveCamera(45,1,.001,500);let wctr;const wall={};
+if(R){
+ wscene.add(new THREE.AmbientLight(0xffffff,1.6));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(-3,4,6);wscene.add(dl);
+ wall.mat=new THREE.MeshStandardMaterial({map:tex('paret.jpg'),roughness:.95});
+ wall.mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),wall.mat);wscene.add(wall.mesh);
+ wall.floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:0x5a3f2a,roughness:.7}));wall.floor.rotation.x=-Math.PI/2;wscene.add(wall.floor);
+ wall.bodies={};B.forEach(b=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),b.id==='sol'?new THREE.MeshBasicMaterial({map:sys.bodies.sol.mesh.material.map}):new THREE.MeshStandardMaterial({map:sys.bodies[b.id].mesh.material.map,roughness:1}));
+  if(b.id==='saturn'){const r=sys.bodies.saturn.mesh.children[0].clone();m.add(r)}wscene.add(m);wall.bodies[b.id]=m});
+ wctr=new OrbitControls(wcam,cv);wctr.enableDamping=true;wctr.enabled=false;wctr.minPolarAngle=Math.PI*.3;wctr.maxPolarAngle=Math.PI*.55;wctr.minAzimuthAngle=-1;wctr.maxAzimuthAngle=1;
+}
+
+/* ---------- etiquetes HTML ---------- */
+const LB={};const lbBox=$('#labels');
+B.forEach(b=>{const d=document.createElement('div');d.className='lb';d.innerHTML=`${b.n}<small></small>`;d.onclick=()=>visit(b.id);lbBox.appendChild(d);LB[b.id]=d});
+function placeLabel(el,pos,camera,rPx,sub,cls){const v=pos.clone().project(camera);if(v.z>1||v.z<-1){el.style.display='none';return}
+ const W=cv.clientWidth,H=cv.clientHeight,x=(v.x+1)/2*W,y=(1-v.y)/2*H;if(x<-60||x>W+60||y<-40||y>H+40){el.style.display='none';return}
+ el.style.display='';el.style.left=x+'px';el.style.top=(y+Math.max(rPx,6)+6)+'px';el.style.setProperty('--ring',rPx<3?1:0);el.querySelector('small').textContent=sub||'';el.className='lb'+(cls?' '+cls:'')}
+
+const PRIO=['sol','terra','jupiter','saturn','neptu','mart','venus','mercuri','ura'];
+function declutter(){const placed=[];const pr=focus?[focus,...PRIO.filter(x=>x!==focus)]:PRIO;pr.forEach(id=>{const el=LB[id];if(el.style.display==='none')return;const r=el.getBoundingClientRect();const hit=placed.some(q=>!(r.right<q.left-4||r.left>q.right+4||r.bottom<q.top-2||r.top>q.bottom+2));
+ if(hit){el.style.visibility='hidden'}else{el.style.visibility='';placed.push(r)}})}
+/* ---------- bucle ---------- */
+let view='inici',last=performance.now();
+function resize(){if(!R)return;const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=wcam.aspect=w/h;cam.updateProjectionMatrix();wcam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);
+function frame(now){requestAnimationFrame(frame);if(!R||stage.hidden||document.hidden)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(wallMode){wctr.update();R.render(wscene,wcam);wallLabels();return}
+ const k=RM?1:Math.min(1,dt*1.6);tD+=(TD-tD)*k;tS+=(TS-tS)*k;if(Math.abs(TD-tD)<1e-4)tD=TD;if(Math.abs(TS-tS)<1e-4)tS=TS;
+ layout(dt);stepCam();
+ if(focus&&!camAnim){const o=sys.bodies[focus];const wp=o.grp?o.grp.getWorldPosition(new THREE.Vector3()):new THREE.Vector3();const dlt=wp.clone().sub(ctr.target);ctr.target.add(dlt);cam.position.add(dlt)}
+ if(light)stepLight();
+ ctr.update();R.render(scene,cam);
+ B.forEach(b=>{const o=sys.bodies[b.id];const wp=b.id==='sol'?new THREE.Vector3():o.grp.position.clone();const r=b.id==='sol'?rad(b,tS):rad(b,tS),px=projPx(wp,r);
+  placeLabel(LB[b.id],wp,cam,px,view==='real'&&px<1?`${sigNum(px*2,2)} px`:'')});
+ declutter();hudReal();
+}
+requestAnimationFrame(frame);
+
+/* ---------- mode 1 ---------- */
+$('#visit').innerHTML=B.map(b=>`<button class="chip" data-v="${b.id}">${b.n}</button>`).join('');
+$('#visit').onclick=e=>{const b=e.target.closest('[data-v]');if(b)visit(b.dataset.v)};
+function visit(id){if(!R||wallMode)return;if(view==='inici')go('real');sTap();focus=id;const b=byId[id],o=sys.bodies[id];const wp=id==='sol'?new THREE.Vector3():o.grp.position.clone();const r=rad(b,TS);
+ flyTo(wp,r*(id==='saturn'?7:4.2),new THREE.Vector3(.35,.25,1).normalize(),1.8);
+ $('#info').hidden=false;$('#iName').textContent=b.n;
+ $('#iData').innerHTML=`<dt>Diàmetre</dt><dd>${num(b.D,0)} km</dd>`+(b.d?`<dt>Distància al Sol</dt><dd>${num(b.d,1)} M km</dd><dt>Any</dt><dd>${num(b.P,0)} dies</dd><dt>Llum del Sol</dt><dd>${dur(b.d*1e6/299792)}</dd>`:'')+`<dt>Diàmetres de Terra</dt><dd>${sigNum(b.D/12756,2)}</dd>`;
+ $('#iFact').textContent=b.f}
+$('#infoX').onclick=()=>{$('#info').hidden=true;focus=null;fitAll(1.4)};
+function setT(which){if(which==='D'){TD=TD?0:1;$('#tD').setAttribute('aria-pressed',!!TD)}else{TS=TS?0:1;$('#tS').setAttribute('aria-pressed',!!TS)}sWhoosh();
+ if(!focus){fitAll(2,TD)}else{const b=byId[focus];const o=sys.bodies[focus];setTimeout(()=>{if(focus===b.id){const wp=b.id==='sol'?new THREE.Vector3():o.grp.position.clone();flyTo(wp,rad(b,TS)*(b.id==='saturn'?7:4.2),null,1.2)}},900)}
+ realMsg()}
+$('#tD').onclick=()=>setT('D');$('#tS').onclick=()=>setT('S');
+$('#bReset').onclick=()=>{focus=null;$('#info').hidden=true;fitAll(1.4)};
+$('#bOrbit').onclick=()=>{orbOn=!orbOn;$('#bOrbit').textContent=orbOn?'Atura les òrbites':'Activa les òrbites'};
+function realMsg(){const m=[[0,0,'Vista de llibre: ni les mides ni les distàncies són reals. Activa els interruptors per veure el sistema solar de veritat.'],[1,0,'Distàncies reals, mides exagerades: els planetes s\'han allunyat moltíssim, sobretot els de fora.'],[0,1,'Mides reals, distàncies de llibre: el Sol és gegant i els planetes, petitíssims.'],[1,1,'Tot a escala real: des d\'aquí no es veu cap planeta! Els cercles et diuen on són. Clica\'n un per visitar-lo.']].find(x=>x[0]===TD&&x[1]===TS);$('#realMsg').textContent=m[2]}
+function hudReal(){if(view!=='real'||!R)return;const e=sys.bodies.terra,px=projPx(e.grp.position,rad(byId.terra,tS));
+ $('#hudL').innerHTML=`Terra en pantalla: <b>${px<10?sigNum(px*2,2):num(px*2,0)} px</b>`;
+ $('#hudR').innerHTML=light?light.txt:`Escala: <b>${TD&&TS?'real':TD?'distàncies reals':TS?'mides reals':'de llibre'}</b>`}
+// viatge de la llum
+$('#bLight').onclick=()=>{if(!R)return;if(!TD)setT('D');focus=null;$('#info').hidden=true;sTap();
+ const ph=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex('rgba(255,255,255,1)','rgba(34,211,238,.8)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,sizeAttenuation:false}));ph.scale.set(.06,.06,1);scene.add(ph);
+ light={ph,s:performance.now()+900,dir:new THREE.Vector3(Math.cos(sys.bodies.neptu.ang),0,Math.sin(sys.bodies.neptu.ang)),txt:'',passed:new Set()};
+ fitAll(1)};
+function stepLight(){const L=light;const sec=Math.max(0,(performance.now()-L.s)/1000);const total=RM?.1:14,dist=byId.neptu.d*1e6;const km=Math.min(1,sec/total)*dist;
+ L.ph.position.copy(L.dir).multiplyScalar(orbR({bD:1e-9,d:km/1e6},1)||0.001);
+ const lastP=P.filter(p=>p.d*1e6<=km).pop();L.txt=`Llum: <b>${dur(km/299792)}</b>${lastP?` · ja ha passat ${lastP.n}`:''}`;
+ if(sec>=total+2.5){scene.remove(L.ph);light=null}}
+
+// si el Sol fos...
+const OBJ=[{n:'una pilota de bàsquet (24 cm)',cm:24},{n:'una pilota de futbol (22 cm)',cm:22},{n:'una taronja (8 cm)',cm:8},{n:'una pilota de tennis (6,7 cm)',cm:6.7},{n:'un cigró (1 cm)',cm:1}];
+$('#selObj').innerHTML=OBJ.map((o,i)=>`<option value="${i}">${o.n}</option>`).join('');
+function objRes(){const o=OBJ[+$('#selObj').value],k=byId.sol.D/o.cm;$('#objRes').innerHTML=`<div><span>Escala</span><b>1 : ${grp(String(sig(k*1e5,2)))}</b></div>`+['terra','jupiter','neptu'].map(id=>{const p=byId[id];return `<div><span>${p.n}</span><b>${len(p.D/k)} a ${len(p.d*1e6/k)}</b></div>`}).join('')+`<div><span class="muted">mida del planeta · distància al Sol</span></div>`}
+$('#selObj').onchange=()=>{objRes();sTap()};objRes();
+
+/* ---------- mode 2: la paret ---------- */
+['wW','wD','wS'].forEach(id=>{const k={wW:'W',wD:'D',wS:'S'}[id];$('#'+id).value=String(S.wall[k]).replace('.',',');$('#'+id).addEventListener('input',()=>{const v=parse($('#'+id).value);if(v>0){S.wall[k]=v;save();buildWall()}})});
+$('#tSame').setAttribute('aria-pressed',S.wall.same);$('#fS').hidden=S.wall.same;
+$('#tSame').onclick=()=>{S.wall.same=!S.wall.same;$('#tSame').setAttribute('aria-pressed',S.wall.same);$('#fS').hidden=S.wall.same;save();buildWall();sTap()};
+const wallCalc=()=>{const W=S.wall.W,sD=S.wall.D,sS=S.wall.same?sD*1e6:S.wall.S;return B.map(b=>({b,dcm:b.d/sD,scm:b.D/sS,out:b.d/sD>W*100}))};
+let wallFit=null;
+function buildWall(){const Wm=S.wall.W,Hm=Wm*896/2112,Rw=wallCalc();
+ if(R){wall.mesh.scale.set(Wm,Hm,1);wall.mesh.position.set(0,Hm/2,0);wall.floor.scale.set(Wm*3,4,1);wall.floor.position.set(0,0,2);
+  Rw.forEach(({b,dcm,scm})=>{const m=wall.bodies[b.id],r=Math.max(scm/200,1e-6);m.scale.setScalar(r);m.position.set(-Wm/2+dcm/100,Hm*.5,r+.003)});
+  if(!wallFit||wallFit!==Wm){wallFit=Wm;wcam.position.set(0,Hm*.5,Wm*.95);wctr.target.set(0,Hm*.5,0);wctr.minDistance=.05;wctr.maxDistance=Wm*2.5}}
+ const sD=S.wall.D,sS=S.wall.same?sD*1e6:S.wall.S;
+ $('#wScales').innerHTML=`Distàncies 1 : <b>${grp(String(sig(sD*1e11,3)))}</b> · Mides 1 : <b>${grp(String(sig(sS*1e5,3)))}</b>`;
+ const nep=Rw.find(r=>r.b.id==='neptu'),fit=!nep.out,small=Rw.filter(r=>r.b.id!=='sol').sort((a,b)=>a.scm-b.scm)[0],sun=Rw[0];
+ $('#wStatus').innerHTML=fit?`<div class="status ok">Hi cap tot. Neptú queda a ${len(nep.dcm)}: aprofiteu el ${num(nep.dcm/(Wm*100)*100,0)} % de la paret.</div>`:`<div class="status ko">No hi cap: Neptú quedaria a ${len(nep.dcm)} i la paret només fa ${num(Wm,2)} m.</div>`;
+ $('#wTip').innerHTML=`Planeta més petit: <b>${small.b.n}, ${len(small.scm)}</b>${small.scm<0.1?' (no es veuria)':''} · El Sol faria <b>${len(sun.scm)}</b>.${fit?'':`<br>Pista: perquè hi càpiga, 1 cm ha de valer com a mínim ${sigNum(4515/(Wm*100),3)} milions de km.`}<br><span style="font-size:14px">Arrossega l'escena per mirar la paret de costat; amb la roda o pinçant t'hi apropes.</span>`;
+ $('#wTable').innerHTML=`<thead><tr><th>Cos</th><th>Distància real</th><th>A la paret</th><th>Diàmetre real</th><th>A la paret</th></tr></thead><tbody>`+Rw.map(({b,dcm,scm,out})=>`<tr><td data-l="Cos"><b>${b.n}</b></td><td data-l="Distància real">${b.d?num(b.d,1)+' M km':'—'}</td><td data-l="A la paret" class="${out?'out':''}">${b.d?len(dcm):'—'}</td><td data-l="Diàmetre real">${num(b.D,0)} km</td><td data-l="Diàmetre a la paret">${len(scm)}</td></tr>`).join('')+'</tbody>'}
+function wallLabels(){const Rw=wallCalc(),Hm=S.wall.W*896/2112;let k=0;Rw.forEach(({b,dcm,scm,out})=>{const m=wall.bodies[b.id],px=(()=>{const d=m.position.distanceTo(wcam.position);return scm/200/d*(cv.clientHeight/2)/Math.tan(wcam.fov*Math.PI/360)*2})();
+ const pos=m.position.clone();pos.y+=(k++%2?-1:1)*0;placeLabel(LB[b.id],pos,wcam,px,b.id==='sol'?'':(out?'fora: ':'')+len(dcm),out?'out':'dark')});declutter()}
+$('#bCopy').onclick=async()=>{const Rw=wallCalc(),sD=S.wall.D,sS=S.wall.same?sD*1e6:S.wall.S;
+ const t=[`Paret: ${S.wall.W} m · Distàncies: 1 cm = ${sD} milions de km · Mides: 1 cm = ${sS} km`,'Cos\tDistància real (M km)\tA la paret\tDiàmetre real (km)\tA la paret'].concat(Rw.map(({b,dcm,scm})=>`${b.n}\t${b.d}\t${b.d?len(dcm):'-'}\t${b.D}\t${len(scm)}`)).join('\n').replace(/ /g,' ');
+ try{await navigator.clipboard.writeText(t);$('#bCopy').textContent='Copiada ✓'}catch(e){$('#bCopy').textContent='No s\'ha pogut copiar'}setTimeout(()=>$('#bCopy').textContent='Copia la taula',1800)};
+
+/* ---------- pestanyes ---------- */
+function go(v){if(view==='repte'&&v!=='repte')leave();view=v;
+ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.t===v));
+ ['inici','real','paret','repte'].forEach(x=>$('#v-'+x).hidden=x!==v);
+ stage.hidden=v==='repte';$('#heroTxt').hidden=$('#shade').hidden=v!=='inici';$('#hud').hidden=v!=='real';if(v!=='real'){$('#info').hidden=true;focus=null}
+ wallMode=v==='paret';if(R){ctr.enabled=!wallMode;wctr.enabled=wallMode}
+ if(wallMode)buildWall();
+ if(v==='inici'&&R){TD=0;TS=0;$('#tD').setAttribute('aria-pressed',false);$('#tS').setAttribute('aria-pressed',false);flyTo(new THREE.Vector3(),330,new THREE.Vector3(0,.4,1).normalize(),1.2)}
+ if(v==='real'){realMsg();if(!focus)fitAll(1.2)}
+ if(v==='repte'&&!G)renderLevels();
+ resize();try{history.replaceState(null,'','#'+v)}catch(e){}}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.t));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('#goHome').onclick=()=>go('inici');
+
+/* ---------- mode 3: repte ---------- */
+const LV={1:{c:'var(--lo)',col:'taronja',name:'Escala donada',d:'Passa de distància real a la paret i a l\'inrevés.'},2:{c:'var(--lg)',col:'verda',name:'Escala 1 : N',d:'Interpreta escales numèriques i tria l\'escala perquè hi càpiga tot.'},3:{c:'var(--lp)',col:'lila',name:'Mides i distàncies',d:'Escala de mides dels planetes i per què no hi cap amb la mateixa escala.'}};
+const NQ=6;
+const dataRows=()=>`<thead><tr><th>Cos</th><th>Distància al Sol</th><th>Diàmetre</th></tr></thead><tbody>`+B.map(b=>`<tr><td>${b.n}</td><td>${b.dr?num(b.dr,0)+' M km':'—'}</td><td>${num(b.Dr,0)} km</td></tr>`).join('')+'</tbody>';
+$('#dataTable').innerHTML=dataRows();$('#dataSide').innerHTML=dataRows();
+const dec2=x=>Math.abs(x*100-Math.round(x*100))<1e-9;
+function qDist(sD){const p=pick(P.filter(p=>dec2(p.dr/sD)));return {img:p.id,txt:`Escala: <b>1 cm de paret = ${num(sD)} milions de km</b>.<br>A quants cm del Sol hem de penjar <b>${p.n}</b>?`,ans:p.dr/sD,un:'cm',why:`${num(p.dr,0)} ÷ ${num(sD)} = ${num(p.dr/sD)} cm`,hint:`Cada cm de paret representa ${num(sD)} milions de km. Quantes vegades hi cap ${num(sD)} dins de ${num(p.dr,0)}? Divideix.`}}
+function qBack(sD){const p=pick(P.filter(p=>dec2(p.dr/sD)));return {img:p.id,txt:`Escala: <b>1 cm de paret = ${num(sD)} milions de km</b>.<br>A la paret, <b>${p.n}</b> està a ${num(p.dr/sD)} cm del Sol. A quina distància real està?`,ans:p.dr,un:'milions de km',why:`${num(p.dr/sD)} × ${num(sD)} = ${num(p.dr,0)} milions de km`,hint:`Ara fem el camí al revés: cada cm val ${num(sD)} milions de km. Multiplica.`}}
+function qN(){const N=pick([1e12,2e12,5e12,1e13,2e13,5e13]),a=N/1e11;const p=pick(P.filter(p=>dec2(p.dr/a)));return {img:p.id,txt:`L'escala del mural és <b>1 : ${grp(String(N))}</b>.<br>A quants cm del Sol va <b>${p.n}</b>?`,ans:p.dr/a,un:'cm',why:`1 cm = ${grp(String(N))} cm = ${num(N/1e5,0)} km = ${num(a)} milions de km → ${num(p.dr,0)} ÷ ${num(a)} = ${num(p.dr/a)} cm`,hint:`Primer passa 1 cm a la realitat: 1 cm = ${grp(String(N))} cm. Treu 5 zeros per passar a km i 6 més per passar a milions de km. Després divideix la distància del planeta.`}}
+function qFit(){const W=pick([5,6,9,10,15,18]);return {img:'neptu',txt:`La paret fa <b>${W} m</b>. Volem que <b>Neptú</b> (${num(4500,0)} milions de km) quedi just a l'altra punta.<br>Quants milions de km ha de valer 1 cm?`,ans:4500/(W*100),un:'milions de km',why:`${W} m = ${W*100} cm → ${num(4500,0)} ÷ ${W*100} = ${num(4500/(W*100))} milions de km per cm`,hint:`Passa l'amplada de la paret a cm. Després reparteix els ${num(4500,0)} milions de km entre aquests cm.`}}
+function qSize(sS){const p=pick(B.filter(b=>dec2(b.Dr/sS)&&b.Dr/sS>=.2&&b.Dr/sS<=300));return {img:p.id,txt:`Escala de mides: <b>1 cm = ${num(sS,0)} km</b>.<br>Quant farà de diàmetre <b>${p.n}</b> (${num(p.Dr,0)} km)?`,ans:p.Dr/sS,un:'cm',why:`${num(p.Dr,0)} ÷ ${num(sS,0)} = ${num(p.Dr/sS)} cm`,hint:`Quantes vegades hi cap ${num(sS,0)} dins de ${num(p.Dr,0)}? Pots treure els mateixos zeros dels dos nombres abans de dividir.`}}
+function qSame(sS){const p=pick(P.filter(p=>p.dr<=1430));const m=p.dr*1e6/sS/100;return {img:p.id,txt:`Si fem servir la mateixa escala de mides (<b>1 cm = ${num(sS,0)} km</b>) per a les distàncies, a quants <b>metres</b> del Sol aniria <b>${p.n}</b> (${num(p.dr,0)} milions de km)?`,ans:m,un:'m',why:`${num(p.dr,0)} 000 000 ÷ ${num(sS,0)} = ${num(m*100,0)} cm = ${num(m)} m. No hi cap a cap paret!`,hint:`Escriu ${num(p.dr,0)} milions amb tots els zeros, divideix entre ${num(sS,0)} i tindràs cm. Després passa a metres (÷100).`}}
+function makeRound(l){if(l===1){const sD=pick([10,20,50,100]);return shuffle([qDist(sD),qDist(sD),qDist(sD),qBack(sD),qBack(sD),qDist(pick([10,20,50,100]))])}
+ if(l===2)return shuffle([qN(),qN(),qN(),qFit(),qFit(),qDist(pick([5,10,20]))]);
+ const sS=pick([1000,2000,5000,10000]);return shuffle([qSize(sS),qSize(sS),qSize(sS),qSize(pick([1000,2000,5000,10000])),qSame(pick([10000,20000,50000])),qSame(pick([10000,20000,50000]))])}
+let G=null,GL=1;window.__S={get G(){return G},makeRound};
+const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+function renderLevels(){$('#coins').textContent=S.coins;$('#rMenu').hidden=false;$('#rGame').hidden=true;$('#rEnd').hidden=true;
+ $('#levels').innerHTML=[1,2,3].map(l=>{const v=LV[l];return `<article class="card lvl" style="--c:${v.c}"><span class="tag"><span class="dot"></span>Fitxa ${v.col}</span><h3>Nivell ${l} · ${v.name}</h3><p>${v.d}</p><div class="rec"><span class="stars">${starStr(S.stars[l]||0)}</span><span>Rècord <b style="color:#fff">${S.best[l]||0}</b></span></div><button class="btn lv" data-l="${l}">Juga</button></article>`}).join('')}
+$('#levels').onclick=e=>{const b=e.target.closest('[data-l]');if(b)startR(+b.dataset.l)};
+function startR(l){G={l,qs:makeRound(l),i:0,res:[],round:0,streak:0};$('#rMenu').hidden=true;$('#rEnd').hidden=true;$('#rGame').hidden=false;$('#gLevel').innerHTML=`<span class="dot" style="--c:${LV[l].c}"></span>Nivell ${l} · ${LV[l].name}`;loadQ()}
+function prog(){$('#gProg').innerHTML=`<span>${Math.min(G.i+1,NQ)}/${NQ}</span>`+G.qs.map((q,i)=>`<i class="${G.res[i]===true?'ok':G.res[i]===false?'ko':i===G.i?'cur':''}"></i>`).join('');$('#gRound').textContent=G.round;const s=$('#gStreak');s.hidden=G.streak<2;s.textContent='Ratxa ×'+G.streak}
+function loadQ(){const q=G.qs[G.i];G.q=q;G.tries=0;G.hint=false;G.live=true;G.left=false;prog();
+ $('#globe').style.backgroundImage=`url(tex/${q.img}.jpg)`;$('#qtag').innerHTML=`<span class="dot" style="--c:${LV[G.l].c}"></span>Pregunta ${G.i+1}`;$('#qtxt').innerHTML=q.txt;$('#qun').textContent=q.un;
+ const inp=$('#qin');inp.value='';inp.disabled=false;$('#warn').hidden=true;$('#hint').hidden=true;$('#fb').className='fb';$('#fb').textContent='';
+ $('#bCheck').hidden=false;$('#bHint').hidden=false;$('#bHint').disabled=false;$('#bNext').hidden=true;if(matchMedia('(pointer:fine)').matches)inp.focus({preventScroll:true})}
+function fb(c,h){const f=$('#fb');f.className='fb '+c;f.innerHTML=h}
+function close1(){G.live=false;$('#qin').disabled=true;$('#bCheck').hidden=true;$('#bHint').hidden=true;$('#bNext').hidden=false;$('#bNext').textContent=G.i>=NQ-1?'Veure resultats →':'Següent →';$('#bNext').focus({preventScroll:true})}
+function burst(a,b){const d=document.createElement('div');d.className='burst';d.innerHTML=`<b>${a}</b><span>${b}</span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
+function check(){if(!G||!G.live)return;const v=parse($('#qin').value);if(isNaN(v)){fb('info','Escriu un nombre (pots fer servir la coma per als decimals).');return}
+ const a=G.q.ans,ok=Math.abs(v-a)<=Math.max(Math.abs(a)*.005,.005);
+ if(ok){let pts=[10,6,3][Math.min(G.tries,2)];if(G.hint)pts=Math.max(1,pts-3);const clean=!G.left&&!G.tries&&!G.hint;G.streak=clean?G.streak+1:0;const sb=Math.min(Math.max(G.streak-1,0),3)*2,tot=G.left?0:pts+sb;
+  S.coins+=tot;G.round+=tot;G.res[G.i]=!G.left;save();$('#coins').textContent=S.coins;close1();
+  if(G.left){sBad();fb('bad',`<b>Correcte, però val 0 punts</b> perquè has sortit de la pàgina.<span class="why">${G.q.why}</span>`)}else{sOk();burst('+'+tot,G.streak>=2?'RATXA ×'+G.streak:'CORRECTE');fb('good',`<b>Correcte!</b> +${tot} monedes${sb?` · ${sb} de ratxa`:''}.<span class="why">${G.q.why}</span>`)}prog();return}
+ G.tries++;G.streak=0;sBad();const c=$('#qcard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+ if(G.tries>=3){G.res[G.i]=false;close1();$('#qin').value=num(a);fb('bad',`<b>No és correcte.</b> La resposta era ${num(a)} ${G.q.un}.<span class="why">${G.q.why}</span>`);prog();return}
+ fb('bad',`No és correcte: ${v>a?'és massa gran':'és massa petit'}. Et ${3-G.tries===1?'queda 1 intent':'queden '+(3-G.tries)+' intents'}.`);prog()}
+$('#bCheck').onclick=check;$('#qin').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});
+$('#bHint').onclick=()=>{if(!G.live)return;G.hint=true;$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+G.q.hint;$('#bHint').disabled=true};
+$('#bNext').onclick=()=>{G.i++;if(G.i>=NQ)endR();else loadQ()};
+function endR(){const l=G.l,ok=G.res.filter(Boolean).length,ratio=G.round/(NQ*10),stars=ok===0?0:ratio>=.75?3:ratio>=.45?2:1,rec=G.round>(S.best[l]||0);if(rec)S.best[l]=G.round;S.stars[l]=Math.max(S.stars[l]||0,stars);save();
+ $('#rGame').hidden=true;$('#rEnd').hidden=false;$('#eStars').innerHTML=starStr(stars);$('#eTitle').textContent=['Cal repassar-ho','Bona feina','Molt bé!','Missió perfecta!'][stars];
+ $('#eLine').textContent=`Has encertat ${ok} de ${NQ} preguntes al nivell ${l} (${LV[l].name}).`;$('#eCoins').innerHTML=`Has guanyat <b>${G.round}</b> monedes.`;
+ $('#eRec').innerHTML=rec&&G.round>0?'<span class="badge">NOU RÈCORD</span>':`<span class="muted">Rècord del nivell: ${S.best[l]||0}</span>`;$('#eNextLv').hidden=l>=3;GL=l;G=null}
+$('#eAgain').onclick=()=>startR(GL);$('#eNextLv').onclick=()=>startR(GL+1);$('#eMenu').onclick=()=>renderLevels();
+function leave(){if(!G||!G.live||G.left)return;G.left=true;G.streak=0;prog();const w=$('#warn');w.hidden=false;w.innerHTML='Has sortit: aquesta pregunta val <b>0 punts</b>. Pots acabar-la igualment per practicar.';sBad()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});addEventListener('blur',leave);setInterval(()=>{if(G&&G.live&&!document.hasFocus())leave()},400);
+
+/* ---------- preferències ---------- */
+function applyPrefs(){document.body.classList.toggle('easy',S.easy);$('#bEasy').setAttribute('aria-pressed',S.easy);$('#bSound').setAttribute('aria-pressed',S.sound);$('#sndWaves').style.opacity=S.sound?1:.25;$('#coins').textContent=S.coins}
+$('#bEasy').onclick=()=>{S.easy=!S.easy;save();applyPrefs()};$('#bSound').onclick=()=>{S.sound=!S.sound;save();applyPrefs();sTap()};
+applyPrefs();buildWall();
+const h=(location.hash||'').slice(1);go(['real','paret','repte'].includes(h)?h:'inici');
+if(R&&!RM){cam.position.set(0,700,1400);flyTo(new THREE.Vector3(),330,new THREE.Vector3(0,.4,1).normalize(),3)}
+</script>
+</body>
+</html>
