@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interactiu</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#fff;font:16px/1.5 Lato,Arial,sans-serif;color:#212121}
+.c{display:flex;gap:22px;align-items:center;border:1px solid #dcdfe3;border-radius:14px;overflow:hidden;background:#fff;height:100vh;max-height:260px}
+.im{flex:0 0 40%;height:100%;background:#0b0b12 center/cover no-repeat}
+.tx{flex:1;padding:16px 20px 16px 0;min-width:0}
+.lb{font:900 12px Lato,Arial,sans-serif;letter-spacing:.12em;color:#226E93;text-transform:uppercase}
+h2{margin:4px 0 6px;font:700 24px/1.2 Lato,Arial,sans-serif;color:#212121}
+p{margin:0 0 14px;color:#555;font-size:15px}
+a{display:inline-flex;align-items:center;gap:8px;background:#226E93;color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px}
+a:hover,a:focus-visible{background:#1A5A79}a svg{width:18px;height:18px}
+@media(max-width:520px){.c{gap:14px}.im{flex-basis:34%}h2{font-size:19px}p{display:none}.tx{padding-right:12px}}
+</style></head><body>
+<div class="c"><div class="im" id="im"></div><div class="tx"><div class="lb" id="lb"></div><h2 id="t"></h2><p id="d"></p>
+<a id="go" target="_blank" rel="noopener">Obre l'interactiu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></div></div>
+<script>
+const D={'sistema-solar':['Interactiu 3D','El sistema solar a escala','Explora els planetes a mida real, tria una escala i comprova si caben a la paret de classe.'],
+'missio':['Joc 3D','Missió a escala','Mesura la ruta al mapa, passa-la a distància real i carrega el combustible exacte.'],
+'batuteria':['Joc','La Batuteria','Ajusta receptes de batuts en proporció abans que el repartidor marxi.'],
+'laboratori':['Activitats 1–5','Laboratori de proporcionalitat','Pintures, tomàquets, taules i escales: practica cada activitat de l\'Aprenem.']};
+let k=new URLSearchParams(location.search).get('p');if(!D[k])k='sistema-solar';const d=D[k];
+document.getElementById('lb').textContent=d[0];document.getElementById('t').textContent=d[1];document.getElementById('d').textContent=d[2];
+document.getElementById('im').style.backgroundImage=`url(img/${k}.jpg)`;document.getElementById('go').href=k+'/';document.title=d[1];
+</script></body></html>
