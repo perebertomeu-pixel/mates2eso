@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Central · Rius i llei d'Ohm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Lato:wght@400;700;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: torn de nit a una central hidroelèctrica; el riu i el circuit funcionen igual
+   PICTURE: fons de la sala de màquines (Gemini) + maqueta 3D sobre el taulell: canal d'aigua a dalt, circuit a baix
+   COLOUR and TYPE: negre violaci, rosa neó, cian; Chakra Petch (HUD) + Lato; lectura fàcil amb Atkinson */
+:root{color-scheme:dark;--bg:#0B0A12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);
+ --ink:#F3F1F8;--muted:#A9A3BC;--pink:#FF2E7E;--cyan:#22D3EE;--ok:#34D399;--err:#FF5A5A;--amber:#FBBF24;--site:#226E93;
+ --fh:'Chakra Petch','Trebuchet MS',sans-serif;--fb:'Lato',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 70% -10%,rgba(255,46,126,.10),transparent 60%),radial-gradient(900px 500px at 0% 0%,rgba(34,211,238,.07),transparent 60%),var(--bg);color:var(--ink);font:17px/1.5 var(--fb);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:rgba(8,7,13,.88);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px max(3vw,12px);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand svg{width:32px;height:32px;flex:none;filter:drop-shadow(0 0 6px rgba(34,211,238,.8))}
+.brand b{font:700 21px/1 var(--fh);display:block;color:#fff;text-shadow:0 0 12px rgba(255,46,126,.75);letter-spacing:.02em}
+.brand small{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:600 15px var(--fh);white-space:nowrap}
+.chip.exam{border-color:var(--amber);color:var(--amber)}
+.tbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 12px;font-weight:700;font-size:15px}
+.tbtn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:14px max(3vw,12px) 24px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.stage{position:sticky;top:76px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0B0A12 url(img/central.jpg) center/cover;aspect-ratio:16/10}
+.stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.vals{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
+.val{background:rgba(10,9,16,.8);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font:700 15px var(--fh)}
+.val small{display:block;font:400 11px var(--fb);color:var(--muted);letter-spacing:.04em}
+.val.q{border-color:var(--amber);color:var(--amber);box-shadow:0 0 12px rgba(251,191,36,.35)}
+.burst{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 46px/1 var(--fh);color:#fff;text-shadow:0 0 10px var(--c),0 0 30px var(--c);pointer-events:none;z-index:4;animation:burst 1.4s ease-out forwards;white-space:nowrap}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h1{font-size:clamp(28px,3.4vw,40px);color:#fff;text-shadow:0 0 10px rgba(255,46,126,.8),0 0 30px rgba(255,46,126,.4)}
+.card h2{font-size:22px;color:#fff}
+.card p{margin:10px 0}
+.lead b{color:var(--cyan)}
+.btn{min-height:50px;border-radius:12px;border:0;padding:10px 20px;font:700 18px var(--fh);letter-spacing:.03em;background:var(--pink);color:#fff;box-shadow:0 0 22px rgba(255,46,126,.35)}
+.btn:hover{box-shadow:0 0 30px rgba(255,46,126,.55)}
+.btn.alt{background:var(--panel2);border:1px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.acts{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.acts .btn{flex:1}
+.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+.blocks li{background:rgba(0,0,0,.28);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;padding:8px 10px;font-size:15px}
+.blocks b{display:block;font-family:var(--fh)}
+.rules{margin:8px 0 0;padding-left:20px;color:#D9D4E6;font-size:16px}
+.rules li{margin:5px 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-top:12px}
+summary{font:600 16px var(--fh);padding:12px 0;cursor:pointer}
+details ul{margin:0 0 12px;padding-left:20px;color:#D9D4E6;font-size:15px}
+details li{margin:5px 0}
+.ver{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ver input{flex:1;min-height:44px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-family:var(--fh);text-transform:uppercase}
+.ver output{flex-basis:100%;font-size:15px}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.prog{display:flex;gap:3px;flex-wrap:wrap;margin:0 0 12px}
+.prog i{width:14px;height:7px;border-radius:3px;background:rgba(255,255,255,.14)}
+.prog i.g{margin-left:6px}
+.prog i.ok{background:var(--ok)}.prog i.half{background:var(--amber)}.prog i.ko{background:var(--err)}.prog i.cur{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.kick{font:600 13px var(--fh);letter-spacing:.08em;color:var(--c,var(--cyan));text-transform:uppercase}
+.qtext{font-size:20px;line-height:1.45;margin:6px 0 14px}
+.qtext b{color:#FFD0E0}
+.ans{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.ans:focus-within{border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.3)}
+.ans input{flex:1;border:0;outline:0;background:transparent;font:700 26px var(--fh);min-height:54px;text-align:right}
+.ans span{font:700 20px var(--fh);color:var(--muted)}
+.opts{display:grid;gap:8px}
+.opt{min-height:52px;text-align:left;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:10px 14px;font-weight:700;font-size:18px}
+.opt:hover:not(:disabled){border-color:var(--cyan)}
+.opt.sel{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.35) inset}
+.opt.good{border-color:var(--ok);color:#A7F3D0}.opt.bad{border-color:var(--err);color:#FFC2C2;opacity:.7}
+.fb{margin-top:12px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--panel2)}
+.fb:empty{display:none}
+.fb.good{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.45);color:#A7F3D0}
+.fb.bad{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.45);color:#FFC2C2}
+.fb b.why{display:block;font:700 17px var(--fh);color:#fff;margin-top:4px}
+.hint{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 12px;margin-top:12px}
+.hint b{color:var(--amber)}
+.warn{background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.5);color:#FFC2C2;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700}
+.nota{font:700 84px/1 var(--fh);color:#fff;text-shadow:0 0 14px var(--c),0 0 40px var(--c);margin:6px 0}
+.nota small{font-size:28px;color:var(--muted);text-shadow:none}
+.res{width:100%;border-collapse:collapse;margin:10px 0;font-size:16px}
+.res td{border-top:1px solid var(--line);padding:6px 4px}
+.res td:last-child{text-align:right;font:700 16px var(--fh)}
+.code{font:700 26px var(--fh);letter-spacing:.12em;color:var(--amber);border:1px dashed var(--amber);border-radius:10px;padding:8px 14px;display:inline-block;margin:6px 0}
+.foot{background:var(--site);color:#fff;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px max(3vw,12px)}
+body.easy{font-family:'Atkinson Hyperlegible',Verdana,sans-serif;font-size:20px;line-height:1.75;letter-spacing:.03em;word-spacing:.12em}
+body.easy .qtext{font-size:23px;line-height:1.7}
+body.easy .opt{font-size:20px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:auto}.brand small{display:none}}
+</style>
+<header class="top">
+ <div class="brand">
+  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 3 9 23h10l-3 14 15-21H21z"/></svg>
+  <span><b>LA CENTRAL</b><small>Del cabal d'un riu a la llei d'Ohm</small></span>
+ </div>
+ <span class="chip exam" id="cExam" hidden>AVALUACIÓ</span>
+ <span class="chip" id="cTime" hidden>00:00</span>
+ <button class="tbtn" id="bEasy" aria-pressed="false">Lectura fàcil</button>
+</header>
+
+<main>
+ <div class="grid">
+  <div class="stage" id="stage">
+   <div class="vals" id="vals"></div>
+  </div>
+
+  <div>
+   <section class="card" id="scrMenu">
+    <h1>Torn de nit a la central</h1>
+    <p class="lead">La ciutat s'ha quedat a les fosques. Resol els <b>24 avisos</b> del torn: primer amb l'aigua del riu, després amb l'electricitat. Cada avís ben resolt obre la comporta i encén el circuit.</p>
+    <ul class="blocks">
+     <li style="--c:#22D3EE"><b>1 · El riu</b>Cabal, litres i temps</li>
+     <li style="--c:#A78BFA"><b>2 · Del riu al circuit</b>Què és cada cosa i unitats</li>
+     <li style="--c:#FF2E7E"><b>3 · Llei d'Ohm</b>V = I · R</li>
+     <li style="--c:#FBBF24"><b>4 · Reptes</b>Proporcionalitat, mA i fusibles</li>
+    </ul>
+    <ol class="rules">
+     <li>Tens <b>3 intents</b> per avís: a la primera val 1 punt, a la segona 0,5 i a la tercera 0,25.</li>
+     <li>La <b>pista</b> resta 0,25 punts d'aquell avís.</li>
+     <li><b>Sense calculadora ni altres pestanyes:</b> si surts del joc amb un avís obert, aquell avís val 0 punts.</li>
+     <li>Al final veuràs la teva <b>nota sobre 10</b>. Dura uns 30-40 minuts.</li>
+    </ol>
+    <p id="mNote" style="color:var(--amber);font-weight:700" hidden></p>
+    <div class="acts"><button class="btn" id="bStart">Comença el torn</button></div>
+    <details>
+     <summary>Per al professorat</summary>
+     <ul>
+      <li><b>Dos enllaços:</b> l'adreça normal és el mode <b>pràctica</b> (es pot repetir tantes vegades com es vulgui). La mateixa adreça acabada en <b>#examen</b> és el mode <b>avaluació</b>: un sol intent per ordinador i demana pantalla completa.</li>
+      <li><b>Nota:</b> 24 avisos generats a l'atzar (6 per bloc), 1 punt cada un. Nota = punts : 24 · 10.</li>
+      <li><b>Recollir la nota:</b> la pantalla final mostra nota, sortides del joc, durada i un <b>codi de comprovació</b>. L'alumne te l'ensenya o en penja una captura a la tasca del Classroom. No es demana cap dada personal.</li>
+      <li><b>Canvis d'aplicació:</b> una pàgina web no pot impedir que l'alumne canviï d'aplicació; només ho pot detectar. Cada sortida (pestanya, finestra o aplicació) posa a 0 l'avís obert i queda comptada al comprovant.</li>
+      <li>El progrés es desa en aquest navegador: si es recarrega la pàgina, es continua on era.</li>
+     </ul>
+     <div class="ver"><input id="vIn" aria-label="Codi de comprovació" placeholder="Codi de comprovació" autocomplete="off"><button class="btn alt" id="vBtn">Comprova</button><output id="vOut"></output></div>
+     <div class="ver"><input id="rIn" aria-label="Escriu ESTATUT per esborrar l'intent" placeholder="Escriu ESTATUT per esborrar l'intent d'aquest ordinador" autocomplete="off"><button class="btn alt" id="rBtn">Esborra</button></div>
+    </details>
+   </section>
+
+   <section class="card" id="scrGame" hidden>
+    <div class="hud"><span class="chip" id="gNum"></span><span class="chip" id="gPts"></span><span class="chip" id="gStreak" hidden></span></div>
+    <div class="prog" id="gProg" aria-hidden="true"></div>
+    <div class="warn" id="warn" role="alert" hidden></div>
+    <div class="kick" id="qKick"></div>
+    <p class="qtext" id="qText"></p>
+    <div id="qAns"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="acts">
+     <button class="btn alt" id="bHint">Pista (−0,25)</button>
+     <button class="btn" id="bSend">Comprova</button>
+     <button class="btn" id="bNext" hidden>Següent avís →</button>
+    </div>
+   </section>
+
+   <section class="card" id="scrEnd" hidden>
+    <div class="kick" id="eKick"></div>
+    <h2 id="eTitle"></h2>
+    <div class="nota" id="eNota"></div>
+    <table class="res" id="eRes"></table>
+    <p id="eInfo" style="color:var(--muted);font-size:15px"></p>
+    <div>Codi de comprovació<br><span class="code" id="eCode"></span></div>
+    <p id="eAsk"></p>
+    <div class="acts"><button class="btn" id="eAgain">Torna a jugar</button></div>
+   </section>
+  </div>
+ </div>
+</main>
+<footer class="foot"><span>Ciències aplicades · Institut L'Estatut</span><span>Del cabal d'un riu al corrent elèctric</span></footer>
+
+<script type="module">
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>String(Math.round(n*1000)/1000).replace('.',',');
+const cl=x=>Math.max(0,Math.min(1,x));
+const EXAM=/examen/i.test(location.hash+location.search);
+const KEY='central.v1.'+(EXAM?'ex':'pr');
+const BL=[{n:'El riu',c:'#22D3EE'},{n:'Del riu al circuit',c:'#A78BFA'},{n:"Llei d'Ohm",c:'#FF2E7E'},{n:'Reptes',c:'#FBBF24'}];
+const NQ=24;
+
+/* ---------- generadors d'avisos ---------- */
+const num=(b,text,ans,unit,hint,why,sc,vals)=>({b,t:'num',text,ans,unit,hint,why,sc:sc||{v:.5,i:.5,r:.4},vals:vals||null});
+const opt=(b,text,opts,hint,why,sc,vals)=>{const ok=opts[0],o=shuffle(opts);return{b,t:'opt',text,opts:o,ans:o.indexOf(ok),hint,why,sc:sc||{v:.5,i:.5,r:.4},vals:vals||null}};
+const riuV=(c,extra)=>[['Cabal',c],...(extra||[])];
+function block1(){
+ const out=[];let c,t,k,L;
+ c=pick([20,30,40,50,60]);t=pick([5,10,20,30]);
+ out.push(num(0,`Per un riu passen <b>${c} litres cada segon</b>. Quants litres passen en <b>${t} segons</b>?`,c*t,'L','<b>litres = cabal × temps</b>',`${c} · ${t} = ${c*t} L`,{v:.5,i:c/60,r:.3},[['Cabal',c+' L/s'],['Temps',t+' s'],['Litres','?']]));
+ c=pick([20,25,40,50]);t=pick([4,6,8,12]);
+ out.push(num(0,`Per un canal passen <b>${c} L/s</b>. Quants segons han de passar perquè hi hagin passat <b>${c*t} litres</b>?`,t,'s','<b>temps = litres : cabal</b>',`${c*t} : ${c} = ${t} s`,{v:.5,i:c/60,r:.3},[['Cabal',c+' L/s'],['Litres',c*t+' L'],['Temps','?']]));
+ c=pick([4,5,6,8,12]);t=pick([2,3,5]);
+ out.push(num(0,`Una aixeta omple una galleda de <b>${c*t} litres</b> en <b>${t} minuts</b>. Quin és el cabal de l'aixeta?`,c,'L/min','<b>cabal = litres : temps</b>',`${c*t} : ${t} = ${c} L/min`,{v:.4,i:.3,r:.5},[['Litres',c*t+' L'],['Temps',t+' min'],['Cabal','?']]));
+ c=pick([10,12,15,20]);k=pick([5,8,10,12]);
+ out.push(num(0,`Una aixeta té un cabal de <b>${c} L/min</b>. Quants minuts tarda a omplir una banyera de <b>${c*k} litres</b>?`,k,'min','<b>temps = litres : cabal</b>',`${c*k} : ${c} = ${k} min`,{v:.4,i:.4,r:.5},[['Cabal',c+' L/min'],['Litres',c*k+' L'],['Temps','?']]));
+ L=pick([30,120,180,240,300]);
+ out.push(num(0,`Una font dona <b>${L} litres cada minut</b>. Quin cabal té en <b>litres per segon</b>?`,L/60,'L/s','1 minut = 60 segons. Divideix els litres entre 60.',`${L} : 60 = ${fmt(L/60)} L/s`,{v:.4,i:.3,r:.4},[['Cada minut',L+' L'],['Cada segon','?']]));
+ c=pick([20,30,40]);t=pick([5,10]);
+ out.push(num(0,`Un riu porta <b>${c} L/s</b>. Plou molt i el cabal es fa <b>el doble</b>. Ara, quants litres passen en <b>${t} segons</b>?`,2*c*t,'L',`Primer el cabal nou: ${c} · 2. Després, litres = cabal × temps.`,`${2*c} · ${t} = ${2*c*t} L`,{v:.9,i:.95,r:.2},[['Cabal nou',2*c+' L/s'],['Temps',t+' s'],['Litres','?']]));
+ return out;
+}
+function block2(){
+ const E=['El voltatge','La intensitat','La resistència','La pila','La bombeta'];
+ const A=[["el <b>desnivell</b> és el que empeny l'aigua",0,'El desnivell empeny l\'aigua; el voltatge empeny els electrons.'],
+  ['el <b>cabal</b> són els litres que passen cada segon',1,'El cabal és l\'aigua que passa cada segon; la intensitat, l\'electricitat que passa cada segon.'],
+  ["les <b>pedres i els trams estrets</b> frenen l'aigua",2,'Les pedres frenen l\'aigua; la resistència frena el corrent.'],
+  ["la <b>bomba</b> torna a pujar l'aigua a dalt",3,'La bomba puja l\'aigua; la pila empeny els electrons.'],
+  ["l'aigua fa girar el <b>molí</b> i fa feina",4,'L\'aigua fa girar el molí; el corrent encén la bombeta.']];
+ const out=shuffle(A).slice(0,3).map(a=>opt(1,`Al riu, ${a[0]}. Què fa el mateix paper en un circuit?`,[E[a[1]],...E.filter((_,j)=>j!==a[1])],'Pensa què empeny, què passa i què frena.',a[2]));
+ const U=[['Amb quin aparell es mesura la <b>intensitat</b>?',["L'amperímetre",'El voltímetre',"L'ohmímetre",'El termòmetre'],'La intensitat es mesura en ampers.',"L'amperímetre mesura ampers (A)."],
+  ['En quina unitat es mesura la <b>resistència</b>?',['En ohms (Ω)','En volts (V)','En ampers (A)','En litres (L)'],'La lletra de la resistència és R.','La resistència es mesura en ohms (Ω).'],
+  ['En quina unitat es mesura el <b>voltatge</b>?',['En volts (V)','En ampers (A)','En ohms (Ω)','En litres per segon'],'Una pila pot ser de 1,5 o de 9…','El voltatge es mesura en volts (V).'],
+  ['Quin aparell pot mesurar volts, ampers i ohms?',['El multímetre','El termòmetre','El regle','La balança'],'També es diu tester.','El multímetre (o tester) mesura les tres coses.']];
+ const u=pick(U);out.push(opt(1,u[0],u[1],u[2],u[3]));
+ const m=pick([200,500,30,1500]),m2=pick([250,750,40,2500]),o=pick([2000,4700,1500,10000]),o2=pick([3000,2200,500,12000]);
+ const C=shuffle([
+  num(1,`Quants <b>miliampers</b> són <b>${fmt(m/1000)} A</b>?`,m,'mA','1 A = 1000 mA. Multiplica per 1000.',`${fmt(m/1000)} · 1000 = ${m} mA`),
+  num(1,`Quants <b>ampers</b> són <b>${m2} mA</b>?`,m2/1000,'A','1 A = 1000 mA. Divideix entre 1000.',`${m2} : 1000 = ${fmt(m2/1000)} A`),
+  num(1,`Quants <b>ohms</b> són <b>${fmt(o/1000)} kΩ</b>?`,o,'Ω','1 kΩ = 1000 Ω. Multiplica per 1000.',`${fmt(o/1000)} · 1000 = ${o} Ω`),
+  num(1,`Quants <b>quiloohms</b> són <b>${o2} Ω</b>?`,o2/1000,'kΩ','1 kΩ = 1000 Ω. Divideix entre 1000.',`${o2} : 1000 = ${fmt(o2/1000)} kΩ`)]).slice(0,2);
+ return shuffle(out.concat(C));
+}
+const ohmSc=(V,I,R)=>({v:cl(V/30),i:cl(I/3),r:cl(R/50)});
+function ohmSet(){const R=pick([2,4,5,10,20,50]),I10=pick([2,5,10,20,30]);return{R,I:I10/10,V:I10*R/10}}
+function block3(){
+ const out=[],T=['Tapa la I al triangle: <b>I = V : R</b>','Tapa la V al triangle: <b>V = I · R</b>','Tapa la R al triangle: <b>R = V : I</b>'];
+ const tx=[
+  s=>`Una pila de <b>${fmt(s.V)} V</b> està connectada a una resistència de <b>${s.R} Ω</b>. Quina intensitat hi circula?`,
+  s=>`Per una resistència de <b>${s.R} Ω</b> hi passen <b>${fmt(s.I)} A</b>. Quin voltatge té la pila?`,
+  s=>`Una pila de <b>${fmt(s.V)} V</b> fa passar <b>${fmt(s.I)} A</b> per una bombeta. Quina resistència té la bombeta?`,
+  s=>`Un motor té una resistència de <b>${s.R} Ω</b> i el connectem a <b>${fmt(s.V)} V</b>. Quants ampers hi passen?`,
+  s=>`Volem que per una resistència de <b>${s.R} Ω</b> hi passin <b>${fmt(s.I)} A</b>. Quants volts necessitem?`,
+  s=>`Amb <b>${fmt(s.V)} V</b> mesurem <b>${fmt(s.I)} A</b> amb el multímetre. Quina resistència hi ha al circuit?`];
+ [0,1,2,3,4,5].forEach(k=>{const s=ohmSet(),w=k%3;
+  const ans=[s.I,s.V,s.R][w],unit=['A','V','Ω'][w];
+  const why=[`I = ${fmt(s.V)} : ${s.R} = ${fmt(s.I)} A`,`V = ${fmt(s.I)} · ${s.R} = ${fmt(s.V)} V`,`R = ${fmt(s.V)} : ${fmt(s.I)} = ${s.R} Ω`][w];
+  out.push(num(2,tx[k](s),ans,unit,T[w],why,ohmSc(s.V,s.I,s.R),[['V',w===1?'?':fmt(s.V)+' V'],['I',w===0?'?':fmt(s.I)+' A'],['R',w===2?'?':s.R+' Ω']]))});
+ return shuffle(out);
+}
+function block4(){
+ const out=[];let p,R,I,V,k;
+ p=pick([[4.5,15,300],[9,300,30],[3,150,20],[5,100,50],[6,200,30],[12,400,30]]);
+ out.push(num(3,`Una bombeta funciona amb <b>${fmt(p[0])} V</b> i té una resistència de <b>${p[1]} Ω</b>. Quina intensitat hi passa, en <b>miliampers</b>?`,p[2],'mA','Primer en ampers: <b>I = V : R</b>. Després, × 1000.',`${fmt(p[0])} : ${p[1]} = ${fmt(p[2]/1000)} A = ${p[2]} mA`,ohmSc(p[0],p[2]/300,p[1]/8),[['V',fmt(p[0])+' V'],['R',p[1]+' Ω'],['I','? mA']]));
+ R=pick([10,20,46,50,115]);I=230/R;
+ out.push(opt(3,`Un fusible es fon si hi passen <b>més de 10 A</b>. Endollem a <b>230 V</b> un aparell que té <b>${R} Ω</b>. Es fon el fusible?`,I>10?['Sí, es fon','No es fon']:['No es fon','Sí, es fon'],'Calcula la intensitat: <b>I = 230 : R</b> i compara-la amb 10 A.',`I = 230 : ${R} = ${fmt(I)} A. ${I>10?'És més de 10 A: es fon.':'És menys de 10 A: no es fon.'}`,{v:1,i:cl(I/23),r:cl(R/115)},[['V','230 V'],['R',R+' Ω'],['Fusible','10 A']]));
+ V=pick([3,6,12]);I=pick([2,5,10])/10;k=pick([2,3]);
+ out.push(num(3,`Amb <b>${V} V</b>, per una resistència hi passen <b>${fmt(I)} A</b>. Posem <b>${k===2?'el doble':'el triple'}</b> de voltatge (${V*k} V) amb la mateixa resistència. Quina intensitat hi passarà?`,I*k,'A',`Són directament proporcionals: si el voltatge es fa ${k===2?'el doble':'el triple'}, la intensitat també.`,`${fmt(I)} · ${k} = ${fmt(I*k)} A`,{v:cl(V*k/30),i:cl(I*k/3),r:.4},[['V',V*k+' V'],['R','la mateixa'],['I','?']]));
+ out.push(opt(3,'Deixem el <b>mateix voltatge</b> però posem una resistència <b>el doble de gran</b>. Què li passa a la intensitat?',['Es fa la meitat','Es fa el doble','No canvia','Es fa zero'],"Pensa en un riu amb el doble de pedres i el mateix desnivell.",'Amb el doble de resistència passa la meitat de corrent.',{v:.5,i:.25,r:.95}));
+ R=pick([10,20,30,50]);
+ out.push(num(3,`Hem mesurat al taller: <b>${fmt(R*.1)} V → 0,1 A</b> · <b>${fmt(R*.2)} V → 0,2 A</b> · <b>${fmt(R*.3)} V → 0,3 A</b>. Quina és la resistència?`,R,'Ω','La constant és <b>R = V : I</b>. Prova-ho amb qualsevol parella.',`${fmt(R*.2)} : 0,2 = ${R} Ω`,ohmSc(R*.3,.3*4,R),[['V : I','sempre igual'],['R','?']]));
+ I=pick([2,5,10]);
+ out.push(num(3,`Endollem una torradora a <b>230 V</b> i hi passen <b>${I} A</b>. Quina resistència té la torradora?`,230/I,'Ω','Tapa la R al triangle: <b>R = V : I</b>',`R = 230 : ${I} = ${fmt(230/I)} Ω`,{v:1,i:cl(I/10),r:cl(23/I/11)},[['V','230 V'],['I',I+' A'],['R','?']]));
+ return shuffle(out);
+}
+const makeQs=()=>[...block1(),...block2(),...block3(),...block4()];
+
+/* ---------- estat ---------- */
+let S=null,cur=null,tick=0;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(!S||!Array.isArray(S.qs)||S.qs.length!==NQ)S=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let easy=false;try{easy=localStorage.getItem('central.easy')==='1'}catch(e){}
+const setEasy=v=>{easy=v;document.body.classList.toggle('easy',v);$('#bEasy').setAttribute('aria-pressed',v);try{localStorage.setItem('central.easy',v?'1':'0')}catch(e){}};
+$('#bEasy').onclick=()=>setEasy(!easy);setEasy(easy);
+const pts=()=>S.res.reduce((a,r)=>a+(r?r.p:0),0);
+const nota10=()=>Math.round(pts()/NQ*100);
+const show=id=>['#scrMenu','#scrGame','#scrEnd'].forEach(s=>$(s).hidden=s!==id);
+
+/* ---------- codi de comprovació ---------- */
+const dayOf=d=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
+function mkCode(n10,ex,mode,day){const n=n10+101*(Math.min(ex,35)+36*(mode+2*day)),c=(n*7919+104729)%1296;return n.toString(36).toUpperCase()+'-'+c.toString(36).toUpperCase().padStart(2,'0')}
+function rdCode(s){const m=/^([0-9A-Z]+)-([0-9A-Z]{2})$/.exec(s.trim().toUpperCase().replace(/\s/g,''));if(!m)return null;const n=parseInt(m[1],36);if(((n*7919+104729)%1296)!==parseInt(m[2],36))return null;const n10=n%101;let r=(n-n10)/101;const ex=r%36;r=(r-ex)/36;const mode=r%2,day=(r-mode)/2;if(day<1||day>366)return null;return{n10,ex,mode,day}}
+$('#vBtn').onclick=()=>{const r=rdCode($('#vIn').value),o=$('#vOut');if(!r){o.textContent='Codi no vàlid.';return}const d=new Date(new Date().getFullYear(),0,r.day);o.textContent=`Nota ${fmt(r.n10/10)} · ${r.ex>=35?'35 o més':r.ex} sortides del joc · ${r.mode?'Avaluació':'Pràctica'} · ${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long'})}`};
+$('#rBtn').onclick=()=>{if($('#rIn').value.trim().toUpperCase()==='ESTATUT'){try{localStorage.removeItem(KEY)}catch(e){}S=null;$('#rIn').value='';menu()}};
+
+/* ---------- escena 3D ---------- */
+const G={set(){},burst(){}};
+import('three').then(THREE=>{
+ const host=$('#stage');let R;
+ try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return}
+ R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ R.domElement.setAttribute('aria-hidden','true');host.prepend(R.domElement);
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1.6,.1,100);
+ scene.add(new THREE.HemisphereLight(0xb9b2ee,0x2a2238,2.4));
+ const key=new THREE.SpotLight(0xffffff,90,22,.6,.6,2);key.position.set(1.5,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0006;scene.add(key);
+ const pl=new THREE.PointLight(0xFF2E7E,40,14,2);pl.position.set(-4,3,2);scene.add(pl);
+ const cy=new THREE.PointLight(0x22D3EE,40,14,2);cy.position.set(4.5,3,1.5);scene.add(cy);
+ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.3},o));
+ const mesh=(g,m,p,par)=>{const x=new THREE.Mesh(g,m);if(p)x.position.set(...p);x.castShadow=true;(par||scene).add(x);return x};
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.ShadowMaterial({opacity:.5}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ const steel=M(0x5a5672,{metalness:.6,roughness:.4}),dark=M(0x2f2a48,{metalness:.5});
+ /* --- canal del riu --- */
+ mesh(new THREE.CylinderGeometry(.09,.13,1.9,16),steel,[0,.95,-.7]);
+ mesh(new THREE.CylinderGeometry(.5,.6,.1,24),steel,[0,.05,-.7]);
+ const riu=new THREE.Group();riu.position.set(0,1.95,-.7);scene.add(riu);
+ mesh(new THREE.BoxGeometry(4.6,.08,.8),steel,[0,-.04,0],riu);
+ mesh(new THREE.BoxGeometry(4.6,.26,.05),steel,[0,.09,.4],riu);mesh(new THREE.BoxGeometry(4.6,.26,.05),steel,[0,.09,-.4],riu);
+ const waterM=new THREE.MeshStandardMaterial({color:0x1aa7d8,emissive:0x1296d0,emissiveIntensity:1.3,transparent:true,opacity:.55,roughness:.1});
+ const water=mesh(new THREE.BoxGeometry(4.6,.1,.74),waterM,[0,.05,0],riu);water.castShadow=false;
+ const gate=mesh(new THREE.BoxGeometry(.08,.42,.78),M(0xFF2E7E,{emissive:0xFF2E7E,emissiveIntensity:.5}),[-1.95,.2,0],riu);
+ const rockM=M(0x55506a,{roughness:.9,metalness:0,flatShading:true}),rocks=[];
+ for(let k=0;k<6;k++){const r=mesh(new THREE.DodecahedronGeometry(.13+.04*(k%3)),rockM,[-1.3+k*.5,.1,(k%2?.16:-.16)],riu);r.rotation.set(k,k*2,k*3);rocks.push(r)}
+ const dropM=new THREE.MeshStandardMaterial({color:0x9be9ff,emissive:0x22D3EE,emissiveIntensity:1.6}),drops=[];
+ for(let k=0;k<34;k++){const d=mesh(new THREE.SphereGeometry(.05,10,8),dropM,[0,.14,0],riu);d.castShadow=false;d.userData={u:k/34,z:(Math.random()-.5)*.56};drops.push(d)}
+ const wheel=new THREE.Group();wheel.position.set(2.75,-.42,0);riu.add(wheel);
+ mesh(new THREE.TorusGeometry(.42,.035,10,32),M(0xFBBF24,{emissive:0xFBBF24,emissiveIntensity:.35}),null,wheel);
+ for(let k=0;k<8;k++){const pd=mesh(new THREE.BoxGeometry(.3,.03,.5),steel,null,wheel);pd.rotation.z=k*Math.PI/4;pd.position.set(Math.cos(k*Math.PI/4)*.28,Math.sin(k*Math.PI/4)*.28,0)}
+ /* --- circuit --- */
+ const cir=new THREE.Group();cir.position.set(0,.06,1.05);scene.add(cir);
+ const a=2.1,b=.62,wireM=M(0xb87333,{metalness:.9,roughness:.3,emissive:0x331a00});
+ const wire=(len,p,rz,ry)=>{const w=mesh(new THREE.CylinderGeometry(.035,.035,len,10),wireM,p,cir);w.rotation.z=rz||0;w.rotation.y=ry||0;return w};
+ wire(2*a,[0,0,-b],Math.PI/2);wire(a-.35,[-(a+.35)/2,0,b],Math.PI/2);wire(a-.35,[(a+.35)/2,0,b],Math.PI/2);
+ [-a,a].forEach(x=>{const w=wire(2*b,[x,0,0],Math.PI/2,Math.PI/2)});
+ const bat=new THREE.Group();bat.position.set(-a,.2,0);cir.add(bat);
+ const b1=mesh(new THREE.CylinderGeometry(.2,.2,.78,24),dark,null,bat);b1.rotation.x=Math.PI/2;
+ const b2=mesh(new THREE.CylinderGeometry(.205,.205,.2,24),M(0xFF2E7E,{emissive:0xFF2E7E,emissiveIntensity:.8}),[0,0,-.22],bat);b2.rotation.x=Math.PI/2;
+ const b3=mesh(new THREE.CylinderGeometry(.07,.07,.1,12),steel,[0,0,-.44],bat);b3.rotation.x=Math.PI/2;
+ const res=new THREE.Group();res.position.set(0,.1,-b);cir.add(res);
+ const r1=mesh(new THREE.CylinderGeometry(.13,.13,1,20),M(0xd9c7a0,{metalness:0,roughness:.7}),null,res);r1.rotation.z=Math.PI/2;
+ [0xFF2E7E,0x22D3EE,0xFBBF24].forEach((c,k)=>{const x=mesh(new THREE.CylinderGeometry(.135,.135,.07,20),M(c,{emissive:c,emissiveIntensity:.4}),[-.25+k*.25,0,0],res);x.rotation.z=Math.PI/2});
+ const bulb=new THREE.Group();bulb.position.set(a,0,0);cir.add(bulb);
+ mesh(new THREE.CylinderGeometry(.14,.17,.26,16),steel,[0,.13,0],bulb);
+ const glassM=new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xFBBF24,emissiveIntensity:0,transparent:true,opacity:.85,roughness:.15});
+ const glass=mesh(new THREE.SphereGeometry(.3,24,18),glassM,[0,.52,0],bulb);glass.castShadow=false;
+ const bl=new THREE.PointLight(0xFBBF24,0,7,2);bl.position.set(0,.6,0);bulb.add(bl);
+ const sw=new THREE.Group();sw.position.set(-.35,0,b);cir.add(sw);
+ mesh(new THREE.SphereGeometry(.07,12,10),steel,[0,0,0],sw);mesh(new THREE.SphereGeometry(.07,12,10),steel,[.7,0,0],cir).position.set(.35,0,b);
+ const lever=mesh(new THREE.BoxGeometry(.72,.05,.07),M(0x22D3EE,{emissive:0x22D3EE,emissiveIntensity:.7}),[.36,0,0],new THREE.Group());sw.add(lever.parent);
+ const elM=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x22D3EE,emissiveIntensity:2.2}),els=[];
+ for(let k=0;k<30;k++){const e=mesh(new THREE.SphereGeometry(.055,10,8),elM,null,cir);e.castShadow=false;e.userData.u=k/30;els.push(e)}
+ const per=4*a+4*b,path=u=>{let d=((u%1)+1)%1*per;if(d<2*a)return[-a+d,-b];d-=2*a;if(d<2*b)return[a,-b+d];d-=2*b;if(d<2*a)return[a-d,b];d-=2*a;return[-a,b-d]};
+ /* --- estat i animació --- */
+ const T={v:.5,i:.5,r:.4,on:1},C={v:.5,i:.5,r:.4,on:1};let flash=0;const fc=new THREE.Color();
+ G.set=o=>Object.assign(T,o);
+ G.burst=(c)=>{flash=1;fc.set(c)};
+ function fit(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;const z=9.4*Math.max(1,1.5/cam.aspect);cam.position.set(0,3.3,z);cam.lookAt(0,1.15,0);cam.updateProjectionMatrix()}
+ new ResizeObserver(fit).observe(host);fit();
+ const clock=new THREE.Clock();
+ R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,k=1-Math.pow(.02,dt);
+  for(const x in C)C[x]+=(T[x]-C[x])*k;
+  const sp=C.on*(.25+1.5*C.i);
+  riu.rotation.z=-(.05+.2*C.v);
+  gate.position.y=.2+.42*C.on;waterM.opacity=.25+.3*C.on;
+  rocks.forEach((r,j)=>{const s=cl(C.r*6-j+ .6);r.scale.setScalar(Math.max(.001,s))});
+  drops.forEach(d=>{d.userData.u=(d.userData.u+dt*sp*.28)%1;d.position.set(-2.1+d.userData.u*4.5,.14+.03*Math.sin(t*6+d.userData.u*40),d.userData.z);d.visible=C.on>.05});
+  wheel.rotation.z-=dt*sp*3;
+  els.forEach(e=>{e.userData.u=(e.userData.u+dt*sp*.11)%1;const p=path(e.userData.u);e.position.set(p[0],.02,p[1]);e.scale.setScalar(.6+.5*C.on)});
+  lever.parent.rotation.z=(1-C.on)*.55;
+  const lum=C.on*(.15+C.i)+flash*.8;glassM.emissiveIntensity=lum*3;bl.intensity=lum*30;
+  bat.scale.setScalar(.75+.5*C.v);res.scale.x=.6+.9*C.r;
+  if(flash>0){flash=Math.max(0,flash-dt*1.2);cy.color.lerpColors(new THREE.Color(0x22D3EE),fc,flash);cy.intensity=40+120*flash}
+  R.render(scene,cam)});
+}).catch(()=>{});
+
+function burst(txt,c){const b=document.createElement('div');b.className='burst';b.style.setProperty('--c',c);b.textContent=txt;$('#stage').append(b);setTimeout(()=>b.remove(),1500)}
+function vals(q,solved){const v=$('#vals');v.innerHTML='';if(!q||!q.vals)return;q.vals.forEach(([k,x])=>{const d=document.createElement('div');const isQ=String(x).startsWith('?');d.className='val'+(isQ&&!solved?' q':'');d.innerHTML=`<small>${k}</small>${isQ&&solved?fmt(q.ans)+' '+(q.unit||''):x}`;v.append(d)})}
+
+/* ---------- joc ---------- */
+function menu(){show('#scrMenu');clearInterval(tick);$('#cTime').hidden=true;$('#cExam').hidden=!EXAM;vals(null);G.set({v:.5,i:.5,r:.4,on:1});
+ const n=$('#mNote');n.hidden=true;$('#bStart').textContent=S&&!S.done?'Continua el torn':'Comença el torn';
+ if(EXAM){n.hidden=false;n.textContent='Mode avaluació: tens un sol intent. Es posarà en pantalla completa.'}
+ if(S&&S.done){end();}}
+function start(){
+ if(!S||S.done){S={qs:makeQs(),idx:0,res:[],exits:0,t0:Date.now(),done:false,streak:0};save()}
+ if(EXAM){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+ clearInterval(tick);tick=setInterval(clockTick,1000);$('#cTime').hidden=false;clockTick();
+ show('#scrGame');ask()}
+function clockTick(){const s=Math.floor(((S.done?S.t1:Date.now())-S.t0)/1000);$('#cTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function hud(){$('#gNum').textContent=`Avís ${Math.min(S.idx+1,NQ)} de ${NQ}`;$('#gPts').textContent=`${fmt(pts())} punts`;
+ const st=$('#gStreak');st.hidden=S.streak<3;st.textContent=`Ratxa × ${S.streak}`;
+ const p=$('#gProg');p.innerHTML='';for(let k=0;k<NQ;k++){const i=document.createElement('i'),r=S.res[k];if(k%6===0&&k)i.className='g';if(r)i.classList.add(r.p>=1?'ok':r.p>0?'half':'ko');else if(k===S.idx)i.classList.add('cur');p.append(i)}}
+function ask(){
+ const q=S.qs[S.idx];cur={q,tries:0,hint:false,left:false,open:true,sel:-1};
+ hud();$('#warn').hidden=true;$('#hint').hidden=true;$('#fb').className='fb';$('#fb').innerHTML='';
+ $('#bNext').hidden=true;$('#bSend').hidden=false;$('#bHint').hidden=false;$('#bHint').disabled=false;
+ const B=BL[q.b];$('#qKick').textContent=`Bloc ${q.b+1} · ${B.n}`;$('#qKick').style.setProperty('--c',B.c);
+ $('#qText').innerHTML=q.text;const A=$('#qAns');A.innerHTML='';
+ if(q.t==='num'){A.innerHTML=`<label class="ans"><input id="inp" inputmode="decimal" autocomplete="off" aria-label="Resposta" placeholder="?"><span>${q.unit}</span></label>`;const i=$('#inp');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cur.open?send():next()}};setTimeout(()=>i.focus(),50)}
+ else{const d=document.createElement('div');d.className='opts';q.opts.forEach((o,k)=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.onclick=()=>{if(!cur.open)return;cur.sel=k;d.querySelectorAll('.opt').forEach((x,j)=>x.classList.toggle('sel',j===k))};d.append(b)});A.append(d)}
+ vals(q,false);G.set(Object.assign({on:0},q.sc))}
+function send(){
+ if(!cur||!cur.open)return;const q=cur.q,fb=$('#fb');let good;
+ if(q.t==='num'){const raw=$('#inp').value.trim().replace(/\s/g,'').replace(',','.');if(raw===''||isNaN(Number(raw))){fb.className='fb';fb.textContent='Escriu un nombre.';return}good=Math.abs(Number(raw)-q.ans)<=1e-6*Math.max(1,Math.abs(q.ans))}
+ else{if(cur.sel<0){fb.className='fb';fb.textContent='Tria una resposta.';return}good=cur.sel===q.ans}
+ cur.tries++;
+ if(good){let p=[1,.5,.25][cur.tries-1]-(cur.hint?.25:0);if(cur.left)p=0;p=Math.max(0,p);close(p,true);return}
+ if(q.t==='opt'){const bs=document.querySelectorAll('.opt');bs[cur.sel].classList.add('bad');bs[cur.sel].classList.remove('sel');bs[cur.sel].disabled=true;cur.sel=-1}
+ if(cur.tries>=3){close(0,false);return}
+ fb.className='fb bad';fb.textContent=`No és correcte. Et ${3-cur.tries===1?'queda 1 intent':'queden 2 intents'}.`;
+ if(q.t==='num'){$('#inp').select()}}
+function close(p,good){
+ const q=cur.q;cur.open=false;S.res[S.idx]={p,t:cur.tries,l:cur.left?1:0};S.streak=good&&cur.tries===1&&!cur.left?S.streak+1:0;
+ const fb=$('#fb');fb.className='fb '+(good?'good':'bad');
+ fb.innerHTML=(good?(cur.left?'Correcte, però has sortit del joc: 0 punts.':`Correcte! +${fmt(p)} ${p===1?'punt':'punts'}`):'Has gastat els 3 intents. La solució:')+`<b class="why">${q.why}</b>`;
+ if(q.t==='num')$('#inp').disabled=true;else document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(k===q.ans)b.classList.add('good')});
+ $('#bSend').hidden=true;$('#bHint').hidden=true;const n=$('#bNext');n.hidden=false;n.textContent=S.idx>=NQ-1?'Veure la nota →':'Següent avís →';setTimeout(()=>n.focus(),50);
+ vals(q,true);G.set({on:good?1:.25});if(good){G.burst(BL[q.b].c);burst(p>0?'+'+fmt(p):'Fet',BL[q.b].c)}
+ S.idx++;if(S.idx>=NQ){S.done=true;S.t1=Date.now();S.day=dayOf(new Date())}save();hud()}
+function next(){if(S.done)end();else ask()}
+$('#bStart').onclick=start;$('#bSend').onclick=send;$('#bNext').onclick=next;
+$('#bHint').onclick=()=>{if(!cur||!cur.open)return;cur.hint=true;$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+cur.q.hint;$('#bHint').disabled=true};
+$('#eAgain').onclick=()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}start()};
+
+/* ---------- sortides del joc ---------- */
+function left(){if(!cur||!cur.open||cur.left||$('#scrGame').hidden)return;cur.left=true;S.exits++;save();const w=$('#warn');w.hidden=false;w.textContent="Has sortit del joc: aquest avís val 0 punts. Pots acabar-lo igualment per practicar."}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)left()});
+window.addEventListener('blur',left);
+
+/* ---------- final ---------- */
+function end(){
+ show('#scrEnd');clearInterval(tick);$('#cTime').hidden=false;clockTick();vals(null);G.set({v:.8,i:.9,r:.2,on:1});
+ const n10=nota10(),c=n10>=65?'#34D399':n10>=45?'#FBBF24':'#FF5A5A';
+ $('#eKick').textContent=EXAM?'Avaluació · comprovant':'Pràctica · comprovant';
+ $('#eTitle').textContent=n10>=85?'La ciutat torna a tenir llum!':n10>=65?'Bon torn: gairebé tot encès':n10>=45?'Torn superat pels pèls':'Encara hi ha barris a les fosques';
+ const N=$('#eNota');N.style.setProperty('--c',c);N.innerHTML=`${fmt(n10/10)}<small> / 10</small>`;
+ let h='';BL.forEach((b,k)=>{const s=S.res.slice(k*6,k*6+6).reduce((a,r)=>a+r.p,0);h+=`<tr><td>Bloc ${k+1} · ${b.n}</td><td>${fmt(s)} / 6</td></tr>`});
+ h+=`<tr><td>Sortides del joc</td><td>${S.exits}</td></tr>`;$('#eRes').innerHTML=h;
+ const d=new Date(S.t1),m=Math.round((S.t1-S.t0)/60000);
+ $('#eInfo').textContent=`${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})}, ${d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})} · durada: ${m} min`;
+ $('#eCode').textContent=mkCode(n10,S.exits,EXAM?1:0,S.day||dayOf(d));
+ $('#eAsk').textContent=EXAM?"Ensenya aquesta pantalla al professor o fes-ne una captura i entrega-la a la tasca del Classroom.":"Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";
+ $('#eAgain').hidden=EXAM}
+menu();
+</script>
+</body>
+</html>
