@@ -411,7 +411,7 @@ function ask(){
  vals(q,false);G.set(Object.assign({on:0},q.sc))}
 function send(){
  if(!cur||!cur.open)return;const q=cur.q,fb=$('#fb');let good;
- if(q.t==='num'){const raw=$('#inp').value.trim().replace(/\s/g,'').replace(',','.');if(raw===''||isNaN(Number(raw))){fb.className='fb';fb.textContent='Escriu un nombre.';return}good=Math.abs(Number(raw)-q.ans)<=1e-6*Math.max(1,Math.abs(q.ans))}
+ if(q.t==='num'){let raw=$('#inp').value.trim().replace(/\s/g,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw))raw=raw.replace(/\./g,'');raw=raw.replace(',','.');if(raw===''||isNaN(Number(raw))){fb.className='fb';fb.textContent='Escriu un nombre.';return}good=Math.abs(Number(raw)-q.ans)<=1e-6*Math.max(1,Math.abs(q.ans))}
  else{if(cur.sel<0){fb.className='fb';fb.textContent='Tria una resposta.';return}good=cur.sel===q.ans}
  cur.tries++;
  if(good){let p=[1,.5,.25][cur.tries-1]-(cur.hint?.25:0);if(cur.left)p=0;p=Math.max(0,p);close(p,true);return}
