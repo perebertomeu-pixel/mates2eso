@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preu Final · Examen de descomptes i fraccions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Lato:wght@400;700;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: el centre comercial de Nadal a la nit; cada avís resolt encén un rètol
+   PICTURE: fons del passadís (Gemini) + aparador 3D: rètols de neó per bloc, etiqueta de preu que penja, pastís a porcions
+   COLOUR and TYPE: negre violaci, rosa neó, cian, ambre; Chakra Petch (HUD) + Lato; lectura fàcil amb Atkinson */
+:root{color-scheme:dark;--bg:#0B0A12;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);
+ --ink:#F3F1F8;--muted:#A9A3BC;--pink:#FF2E7E;--cyan:#22D3EE;--ok:#34D399;--err:#FF5A5A;--amber:#FBBF24;--site:#226E93;--lvl:#22D3EE;
+ --fh:'Chakra Petch','Trebuchet MS',sans-serif;--fb:'Lato',Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 70% -10%,rgba(255,46,126,.10),transparent 60%),radial-gradient(900px 500px at 0% 0%,rgba(34,211,238,.07),transparent 60%),var(--bg);color:var(--ink);font:17px/1.5 var(--fb);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+h1,h2,h3{font-family:var(--fh);line-height:1.1;margin:0;text-wrap:balance}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:rgba(8,7,13,.88);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px max(3vw,12px);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand svg{width:32px;height:32px;flex:none;filter:drop-shadow(0 0 6px rgba(255,46,126,.8))}
+.brand b{font:700 21px/1 var(--fh);display:block;color:#fff;text-shadow:0 0 12px rgba(255,46,126,.75);letter-spacing:.04em}
+.brand small{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:600 15px var(--fh);white-space:nowrap}
+.chip.lvl{border-color:var(--lvl);color:var(--lvl)}
+.chip.low{border-color:var(--err);color:var(--err);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 14px rgba(255,90,90,.6)}}
+.tbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:6px 12px;font-weight:700;font-size:15px}
+.tbtn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:14px max(3vw,12px) 24px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.stage{position:sticky;top:76px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0B0A12 url(img/fons.jpg) center/cover;aspect-ratio:16/10}
+.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,10,18,.15),rgba(11,10,18,.55));pointer-events:none;z-index:1}
+.stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0;z-index:2}
+.vals{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
+.val{background:rgba(10,9,16,.82);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font:700 16px var(--fh)}
+.val small{display:block;font:400 11px var(--fb);color:var(--muted);letter-spacing:.04em}
+.val.q{border-color:var(--amber);color:var(--amber);box-shadow:0 0 12px rgba(251,191,36,.35)}
+.burst{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:700 46px/1 var(--fh);color:#fff;text-shadow:0 0 10px var(--c),0 0 30px var(--c);pointer-events:none;z-index:4;animation:burst 1.4s ease-out forwards;white-space:nowrap}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card h1{font-size:clamp(28px,3.4vw,40px);color:#fff;text-shadow:0 0 10px rgba(255,46,126,.8),0 0 30px rgba(255,46,126,.4)}
+.card h2{font-size:22px;color:#fff}
+.card p{margin:10px 0}
+.lead b{color:var(--cyan)}
+.btn{min-height:50px;border-radius:12px;border:0;padding:10px 20px;font:700 18px var(--fh);letter-spacing:.03em;background:var(--pink);color:#fff;box-shadow:0 0 22px rgba(255,46,126,.35)}
+.btn:hover{box-shadow:0 0 30px rgba(255,46,126,.55)}
+.btn.alt{background:var(--panel2);border:1px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.acts{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.acts .btn{flex:1}
+.blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+.blocks li{background:rgba(0,0,0,.28);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:10px;padding:8px 10px;font-size:15px}
+.blocks b{display:block;font-family:var(--fh)}
+.rules{margin:8px 0 0;padding-left:20px;color:#D9D4E6;font-size:16px}
+.rules li{margin:5px 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-top:12px}
+summary{font:600 16px var(--fh);padding:12px 0;cursor:pointer}
+details ul{margin:0 0 12px;padding-left:20px;color:#D9D4E6;font-size:15px}
+details li{margin:5px 0}
+.ver{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.ver input{flex:1;min-height:44px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-family:var(--fh);text-transform:uppercase}
+.ver output{flex-basis:100%;font-size:15px}
+.keybox{display:block;margin-top:14px}
+.keybox span{display:block;font:600 14px var(--fh);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.keybox input{width:100%;min-height:60px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font:700 30px var(--fh);letter-spacing:.3em;text-transform:uppercase;text-align:center}
+.keybox.err input{border-color:var(--err);box-shadow:0 0 12px rgba(255,90,90,.35)}
+.keyok{display:flex;align-items:center;gap:10px;margin-top:10px;font:700 17px var(--fh)}
+.keyok i{width:18px;height:18px;border-radius:50%;background:var(--lvl);box-shadow:0 0 10px var(--lvl)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.prog{display:flex;gap:3px;flex-wrap:wrap;margin:0 0 12px}
+.prog i{width:16px;height:7px;border-radius:3px;background:rgba(255,255,255,.14)}
+.prog i.g{margin-left:6px}
+.prog i.ok{background:var(--ok)}.prog i.half{background:var(--amber)}.prog i.ko{background:var(--err)}.prog i.cur{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.kick{font:600 13px var(--fh);letter-spacing:.08em;color:var(--c,var(--cyan));text-transform:uppercase}
+.qtext{font-size:20px;line-height:1.45;margin:6px 0 14px}
+.qtext b{color:#FFD0E0}
+.ans{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.ans:focus-within{border-color:var(--cyan);box-shadow:0 0 16px rgba(34,211,238,.3)}
+.ans input{flex:1;border:0;outline:0;background:transparent;font:700 26px var(--fh);min-height:54px;text-align:right}
+.ans span{font:700 20px var(--fh);color:var(--muted)}
+.fhelp{font-size:14px;color:var(--muted);margin:6px 2px 0}
+.opts{display:grid;gap:8px}
+.opt{min-height:52px;text-align:left;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:10px 14px;font-weight:700;font-size:18px}
+.opt:hover:not(:disabled){border-color:var(--cyan)}
+.opt.sel{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.35) inset}
+.opt.good{border-color:var(--ok);color:#A7F3D0}.opt.bad{border-color:var(--err);color:#FFC2C2;opacity:.7}
+.fb{margin-top:12px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--panel2)}
+.fb:empty{display:none}
+.fb.good{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.45);color:#A7F3D0}
+.fb.bad{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.45);color:#FFC2C2}
+.fb b.why{display:block;font:700 17px var(--fh);color:#fff;margin-top:4px}
+.hint{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 12px;margin-top:12px}
+.hint b{color:var(--amber)}
+.warn{background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.5);color:#FFC2C2;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700}
+.nota{font:700 84px/1 var(--fh);color:#fff;text-shadow:0 0 14px var(--c),0 0 40px var(--c);margin:6px 0}
+.nota small{font-size:28px;color:var(--muted);text-shadow:none}
+.res{width:100%;border-collapse:collapse;margin:10px 0;font-size:16px}
+.res td{border-top:1px solid var(--line);padding:6px 4px}
+.res td:last-child{text-align:right;font:700 16px var(--fh)}
+.code{font:700 26px var(--fh);letter-spacing:.12em;color:var(--amber);border:1px dashed var(--amber);border-radius:10px;padding:8px 14px;display:inline-block;margin:6px 0}
+.sent{font-weight:700;margin:10px 0}
+.sent.ok{color:var(--ok)}.sent.wait{color:var(--amber)}.sent.ko{color:var(--err)}
+.foot{background:var(--site);color:#fff;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px max(3vw,12px)}
+body.easy{font-family:'Atkinson Hyperlegible',Verdana,sans-serif;font-size:20px;line-height:1.75;letter-spacing:.03em;word-spacing:.12em}
+body.easy .qtext{font-size:24px;line-height:1.7}
+body.easy .opt{font-size:21px}
+body.easy .val{font-size:19px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.stage{position:relative;top:auto}.brand small{display:none}.blocks{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand">
+  <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#FF2E7E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4h13v13L18 33a3 3 0 0 1-4 0L7 26a3 3 0 0 1 0-4z"/><circle cx="28" cy="10" r="2.4"/><path d="m15 24 9-9"/></svg>
+  <span><b>PREU FINAL</b><small>Descomptes, descomptes encadenats i fraccions</small></span>
+ </div>
+ <span class="chip lvl" id="cLvl" hidden></span>
+ <span class="chip" id="cTime" hidden>50:00</span>
+ <button class="tbtn" id="bEasy" aria-pressed="false">Lectura fàcil</button>
+</header>
+
+<main>
+ <div class="grid">
+  <div class="stage" id="stage"><div class="vals" id="vals"></div></div>
+
+  <div>
+   <section class="card" id="scrMenu">
+    <h1>Rebaixes de Nadal</h1>
+    <p class="lead">El centre comercial ha obert de nit i tots els preus s'han tornat bojos. Resol els <b>avisos</b> de les botigues: cada avís ben resolt encén un rètol de neó.</p>
+    <ul class="blocks">
+     <li style="--c:#FF2E7E"><b>1 · Descomptes</b>Quant pagues, quant t'estalvies</li>
+     <li style="--c:#22D3EE"><b>2 · Encadenats</b>Un descompte darrere l'altre</li>
+     <li style="--c:#FBBF24"><b>3 · Fraccions</b>Parts, el que queda i repartiments</li>
+    </ul>
+    <ol class="rules">
+     <li>Tens <b>3 intents</b> per avís: a la primera val 1 punt, a la segona 0,5 i a la tercera 0,25.</li>
+     <li>La <b>pista</b> resta 0,25 punts d'aquell avís.</li>
+     <li><b>Sense calculadora ni altres pestanyes:</b> si surts de l'examen amb un avís obert, aquell avís val 0 punts.</li>
+     <li>Tens <b>50 minuts</b>. Quan s'acaba el temps, l'examen s'acaba sol i la nota s'envia.</li>
+    </ol>
+    <label class="keybox" id="keyBox"><span>La teva clau (és al paperet)</span><input id="keyIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="·····"></label>
+    <div class="keyok" id="keyOk" hidden><i></i><span id="keyTxt"></span></div>
+    <p id="mNote" style="color:var(--amber);font-weight:700" hidden></p>
+    <div class="acts"><button class="btn" id="bStart">Comença l'examen</button></div>
+    <details>
+     <summary>Per al professorat</summary>
+     <ul>
+      <li><b>Claus:</b> cada alumne escriu la clau del seu paperet. El color (nivell) va dins la clau: taronja, verd, blau (dislèxia/discalcúlia) o lila. Si la clau està mal escrita, surt «Clau no vàlida».</li>
+      <li><b>Claus de prova:</b> el professorat té una clau de prova per a cada color; es pot repetir i la nota arriba al full marcada com a PROVA.</li>
+      <li><b>Nota:</b> avisos a l'atzar per blocs, 1 punt cada un. Nota = punts : nombre d'avisos · 10. Taronja 15 avisos, verd 18, blau 12, lila 15.</li>
+      <li><b>Recollida:</b> en acabar, la nota s'envia sola al full de notes (sense formulari visible). El codi de comprovació queda a la pantalla.</li>
+      <li><b>Un intent per clau:</b> en aquest ordinador no es pot repetir una clau ja feta. Al full, si una clau arriba dues vegades, compta la primera.</li>
+      <li><b>Canvis d'aplicació:</b> una pàgina web no pot impedir-los; només els detecta. Cada sortida posa a 0 l'avís obert i queda comptada.</li>
+     </ul>
+     <div class="ver"><input id="vKey" aria-label="Clau de l'alumne" placeholder="Clau" autocomplete="off" style="flex:.6"><input id="vIn" aria-label="Codi de comprovació" placeholder="Codi de comprovació" autocomplete="off"><button class="btn alt" id="vBtn">Comprova</button><output id="vOut"></output></div>
+     <div class="ver"><input id="rIn" aria-label="Escriu ESTATUT per esborrar els intents" placeholder="Escriu ESTATUT per esborrar els intents d'aquest ordinador" autocomplete="off"><button class="btn alt" id="rBtn">Esborra</button></div>
+    </details>
+   </section>
+
+   <section class="card" id="scrGame" hidden>
+    <div class="hud"><span class="chip" id="gNum"></span><span class="chip" id="gPts"></span><span class="chip" id="gStreak" hidden></span></div>
+    <div class="prog" id="gProg" aria-hidden="true"></div>
+    <div class="warn" id="warn" role="alert" hidden></div>
+    <div class="kick" id="qKick"></div>
+    <p class="qtext" id="qText"></p>
+    <div id="qAns"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="acts">
+     <button class="btn alt" id="bHint">Pista (−0,25)</button>
+     <button class="btn" id="bSend">Comprova</button>
+     <button class="btn" id="bNext" hidden>Següent avís →</button>
+    </div>
+   </section>
+
+   <section class="card" id="scrEnd" hidden>
+    <div class="kick" id="eKick"></div>
+    <h2 id="eTitle"></h2>
+    <div class="nota" id="eNota"></div>
+    <table class="res" id="eRes"></table>
+    <p id="eInfo" style="color:var(--muted);font-size:15px"></p>
+    <div>Codi de comprovació<br><span class="code" id="eCode"></span></div>
+    <p class="sent" id="eSent" aria-live="polite"></p>
+    <div class="acts"><button class="btn alt" id="eRetry" hidden>Torna a enviar la nota</button><button class="btn" id="eAgain" hidden>Torna a provar</button><button class="btn alt" id="eOther">Tanca (un altre alumne)</button></div>
+   </section>
+  </div>
+ </div>
+</main>
+<footer class="foot"><span>Mates 2n ESO · Institut L'Estatut</span><span>Descomptes i fraccions</span></footer>
+
+<script type="module">
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>String(Math.round(n*1000)/1000).replace('.',',');
+const eu=n=>(Number.isInteger(Math.round(n*100)/100)?String(Math.round(n)):(Math.round(n*100)/100).toFixed(2).replace('.',','))+' €';
+const cl=x=>Math.max(0,Math.min(1,x));
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const red=(a,b)=>{const g=gcd(a,b);return[a/g,b/g]};
+const fr=(a,b)=>`${a}/${b}`;
+
+/* ---------- configuració ---------- */
+const LV=[{id:'t',n:'Taronja',c:'#FB923C',sub:'nivell bàsic',cnt:[5,4,6]},{id:'v',n:'Verd',c:'#34D399',sub:'nivell estàndard',cnt:[6,5,7]},
+ {id:'b',n:'Blau',c:'#60A5FA',sub:'lectura fàcil',cnt:[4,3,5]},{id:'l',n:'Lila',c:'#C084FC',sub:'nivell repte',cnt:[4,5,6]}];
+const BL=[{n:'Descomptes',c:'#FF2E7E'},{n:'Descomptes encadenats',c:'#22D3EE'},{n:'Fraccions',c:'#FBBF24'}];
+const MIN=50;
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfg0FsFa4ha2SQm1yBdGEtcfcxP5AeFhemZOdZd3T5oKdIvTA/formResponse';
+const F={clau:'entry.466964733',codi:'entry.697804082',nota:'entry.684800931',sortides:'entry.1295996676',color:'entry.829892975',blocs:'entry.1008138307',durada:'entry.373990906',mode:'entry.1093432071'};
+const TEST={TARONJA:0,VERD:1,BLAU:2,LILA:3};
+
+/* ---------- claus ---------- */
+const AL='ACDFHJKMNPRTUVWXY3479',KW=[3,7,1,9,5];
+const norm=s=>String(s||'').toUpperCase().replace(/[\s\-_.]/g,'');
+function keyInfo(raw){const k=norm(raw);
+ if(k in TEST)return{k,lv:TEST[k],test:true};
+ if(k.length!==5)return null;const ix=[...k].map(c=>AL.indexOf(c));if(ix.some(i=>i<0))return null;
+ if(ix.reduce((a,i,j)=>a+i*KW[j],0)%13)return null;
+ return{k,lv:ix.reduce((a,i,j)=>a+i*(j+1),0)%4,test:false}}
+const kHash=k=>[...k].reduce((a,c,j)=>a+c.charCodeAt(0)*(j+1),0);
+
+/* ---------- tipus d'avís ---------- */
+const Q=(b,t,text,ans,o)=>Object.assign({b,t,text,ans,unit:'',hint:'',why:'',vals:null,tag:null,pie:null},o);
+const num=(b,text,ans,unit,hint,why,o)=>Q(b,'num',text,ans,Object.assign({unit,hint,why},o));
+const frc=(b,text,ans,hint,why,o)=>Q(b,'frac',text,ans,Object.assign({hint,why},o));
+const opt=(b,text,opts,hint,why,o)=>{const ok=opts[0],s=shuffle(opts);return Q(b,'opt',text,s.indexOf(ok),Object.assign({opts:s,hint,why,okTxt:ok},o))};
+const V=(...a)=>a;
+
+/* ---------- 1 · DESCOMPTES ---------- */
+const D={
+ t:[
+  ()=>{const P=pick([20,30,40,60,80,90]);return num(0,`Una gorra costa <b>${P} €</b> i té un <b>10 % de descompte</b>. Quants euros et descompten?`,P/10,'€','El 10 % és <b>dividir entre 10</b>.',`10 % de ${P} = ${P} : 10 = ${eu(P/10)}`,{vals:V(['Preu',P+' €'],['Descompte','10 %'],['Et descompten','?']),tag:[P+' €','−10 %','? €']})},
+  ()=>{const P=pick([30,50,70,90,120]);return num(0,`Una jaqueta costa <b>${P} €</b> i té un <b>50 % de descompte</b>. Quant pagues?`,P/2,'€','El 50 % és <b>la meitat</b>.',`La meitat de ${P} és ${eu(P/2)}`,{vals:V(['Preu',P+' €'],['Descompte','50 %'],['Pagues','?']),tag:[P+' €','−50 %','? €']})},
+  ()=>{const P=pick([40,60,80,120]);return num(0,`Uns auriculars costen <b>${P} €</b>. Tenen un <b>25 % de descompte</b>. Quants euros et descompten?`,P/4,'€','El 25 % és <b>la quarta part</b>: divideix entre 4.',`${P} : 4 = ${eu(P/4)}`,{vals:V(['Preu',P+' €'],['Descompte','25 %'],['Et descompten','?']),tag:[P+' €','−25 %','? €']})},
+  ()=>{const P=pick([20,30,40,50,60]);return num(0,`Una samarreta costa <b>${P} €</b> i té un <b>20 % de descompte</b>. Quant pagues?`,P*.8,'€','Primer el 10 % (divideix entre 10) i fes-ne el doble: és el 20 %. Després resta-ho del preu.',`20 % de ${P} = ${eu(P/5)} · ${P} − ${P/5} = ${eu(P*.8)}`,{vals:V(['Preu',P+' €'],['Descompte','20 %'],['Pagues','?']),tag:[P+' €','−20 %','? €']})},
+  ()=>Math.random()<.5?opt(0,'Una botiga fa un <b>50 % de descompte</b>. Què vol dir?',['Que pagues la meitat del preu','Que pagues 50 € menys','Que pagues el doble','Que no pagues res'],'50 de cada 100: la meitat.','50 % = la meitat. Pagues l\'altra meitat.',{tag:['','−50 %','']})
+   :opt(0,'Si et fan un <b>10 % de descompte</b>, quin percentatge del preu pagues?',['El 90 %','El 10 %','El 100 %','El 110 %'],'El preu sencer és el 100 %. Treu-ne el 10 %.','100 % − 10 % = 90 %',{tag:['100 %','−10 %','? %']})],
+ v:[
+  ()=>{const P=pick([40,60,80,120,160,200]),p=pick([15,25,35,40]);return num(0,`Uns auriculars costen <b>${P} €</b> i tenen un <b>${p} % de descompte</b>. Quant pagues?`,P*(100-p)/100,'€','Calcula el descompte (preu · '+p+' : 100) i resta\'l. O multiplica pel '+(100-p)+' %.',`${P} · ${fmt((100-p)/100)} = ${eu(P*(100-p)/100)}`,{vals:V(['Preu',P+' €'],['Descompte',p+' %'],['Pagues','?']),tag:[P+' €',`−${p} %`,'? €']})},
+  ()=>{const P=pick([45,75,90,150,250]),p=pick([20,40,60]);return num(0,`Un patinet de <b>${P} €</b> té un <b>${p} % de descompte</b>. Quants euros t'estalvies?`,P*p/100,'€','Estalvi = preu · '+p+' : 100',`${P} · ${p} : 100 = ${eu(P*p/100)}`,{vals:V(['Preu',P+' €'],['Descompte',p+' %'],['Estalvies','?']),tag:[P+' €',`−${p} %`,'? €']})},
+  ()=>{const P=pick([40,80,120,200]),p=pick([10,15,20,25,30,40]),Fi=P*(100-p)/100;return num(0,`Una jaqueta costava <b>${P} €</b> i ara costa <b>${eu(Fi)}</b>. Quin percentatge de descompte t'han fet?`,p,'%','Quants euros t\'han descomptat? Després: quin % és això de '+P+'?',`${P} − ${fmt(Fi)} = ${fmt(P-Fi)} € · ${fmt(P-Fi)} : ${P} = ${fmt((P-Fi)/P)} → ${p} %`,{vals:V(['Abans',P+' €'],['Ara',eu(Fi)],['Descompte','? %']),tag:[P+' €','? %',eu(Fi)]})},
+  ()=>{const p=pick([8,12,15,18,35]);return num(0,`Per calcular de cop el preu final amb un <b>${p} % de descompte</b>, per quin nombre decimal multipliques el preu?`,(100-p)/100,'','Si et treuen el '+p+' %, pagues el '+(100-p)+' % del preu.',`Pagues el ${100-p} % → × ${fmt((100-p)/100)}`,{tag:['× ?',`−${p} %`,'']})},
+  ()=>{const P=pick([35,45,65,85]),p=pick([20,30]);return num(0,`Una sudadera costa <b>${P} €</b> i té un <b>${p} % de descompte</b>. Quant pagues? (pot tenir cèntims)`,P*(100-p)/100,'€','Calcula el '+p+' % de '+P+' i resta\'l.',`${p} % de ${P} = ${fmt(P*p/100)} € · ${P} − ${fmt(P*p/100)} = ${eu(P*(100-p)/100)}`,{vals:V(['Preu',P+' €'],['Descompte',p+' %'],['Pagues','?']),tag:[P+' €',`−${p} %`,'? €']})},
+  ()=>{let P1,p1,P2,p2,a,b;do{P1=pick([80,100,120]);p1=pick([20,25,30]);P2=P1-pick([10,20]);p2=pick([10,15]);a=P1*(100-p1)/100;b=P2*(100-p2)/100}while(Math.abs(a-b)<1);
+   const best=a<b?'La botiga A':'La botiga B';return opt(0,`El mateix joc: a la botiga A costa <b>${P1} €</b> amb un <b>${p1} %</b> de descompte. A la botiga B costa <b>${P2} €</b> amb un <b>${p2} %</b>. On surt més barat?`,[best,best==='La botiga A'?'La botiga B':'La botiga A','Costen igual'],'Calcula el preu final a cada botiga.',`A: ${eu(a)} · B: ${eu(b)}`,{vals:V(['A',`${P1} € −${p1} %`],['B',`${P2} € −${p2} %`])})}],
+ b:[
+  ()=>{const P=pick([30,40,50,70]);return opt(0,`Unes bambes costen <b>${P} €</b>.<br>Descompte: <b>10 %</b>.<br>Quants euros et descompten?`,[eu(P/10),'10 €',eu(P-10)],'10 % = divideix entre 10.',`${P} : 10 = ${eu(P/10)}`,{vals:V(['Preu',P+' €'],['Descompte','10 %']),tag:[P+' €','−10 %','? €']})},
+  ()=>{const P=pick([20,30,40,60]);return num(0,`Una samarreta costa <b>${P} €</b>.<br>Descompte: <b>50 %</b>.<br>Quant pagues?`,P/2,'€','50 % = la meitat.',`La meitat de ${P} = ${eu(P/2)}`,{vals:V(['Preu',P+' €'],['Descompte','50 %']),tag:[P+' €','−50 %','? €']})},
+  ()=>{const P=pick([20,40,80]);return opt(0,`Un joc costa <b>${P} €</b>.<br>Descompte: <b>25 %</b>.<br>Quant pagues?`,[eu(P*.75),eu(P/4),eu(P/2)],'25 % = una quarta part. Fes '+P+' : 4 i resta-ho de '+P+'.',`${P} : 4 = ${P/4} · ${P} − ${P/4} = ${eu(P*.75)}`,{vals:V(['Preu',P+' €'],['Descompte','25 %']),tag:[P+' €','−25 %','? €']})},
+  ()=>opt(0,'<b>50 % de descompte</b> vol dir…',['Pagues la meitat','Pagues 50 € menys','No pagues res'],'50 de cada 100.','50 % = la meitat.',{tag:['','−50 %','']})],
+ l:[
+  ()=>{const P=pick([60,80,120,150,200]),p=pick([20,25,40]),Fi=P*(100-p)/100;return num(0,`Després d'un <b>${p} % de descompte</b> has pagat <b>${eu(Fi)}</b>. Quant costava abans del descompte?`,P,'€','Si et treuen el '+p+' %, pagues el '+(100-p)+' %. Quin preu multiplicat per '+fmt((100-p)/100)+' dona '+fmt(Fi)+'?',`${fmt(Fi)} : ${fmt((100-p)/100)} = ${eu(P)}`,{vals:V(['Descompte',p+' %'],['Pagues',eu(Fi)],['Abans','?']),tag:['? €',`−${p} %`,eu(Fi)]})},
+  ()=>{const [P,Fi,p]=pick([[125,100,20],[64,48,25],[150,123,18],[250,215,14],[80,68,15],[160,136,15],[75,63,16]]);return num(0,`Un abric valia <b>${P} €</b> i ara val <b>${Fi} €</b>. Quin percentatge de descompte t'han fet?`,p,'%','Descompte en euros : preu inicial · 100',`(${P} − ${Fi}) : ${P} = ${fmt((P-Fi)/P)} → ${p} %`,{vals:V(['Abans',P+' €'],['Ara',Fi+' €']),tag:[P+' €','? %',Fi+' €']})},
+  ()=>{const c=pick([12,15,20]),d=pick([30,40]),A=2*c,Bp=3*c*(100-d)/100,best=A<Bp?'La botiga A':'La botiga B';
+   return opt(0,`Samarretes a <b>${c} €</b>. La botiga A fa <b>3×2</b> (n'agafes 3 i en pagues 2). La botiga B fa un <b>${d} % de descompte</b>. Si en vols 3, on surt més barat?`,[best,best==='La botiga A'?'La botiga B':'La botiga A','Costen igual'],'Calcula el preu de 3 samarretes a cada botiga.',`A: 2 · ${c} = ${eu(A)} · B: ${3*c} · ${fmt((100-d)/100)} = ${eu(Bp)}`,{vals:V(['A','3×2'],['B',`−${d} %`])})},
+  ()=>{const P=pick([60,80,120,160,200]),p=pick([15,25,40]),S=P*p/100;return num(0,`Amb un <b>${p} % de descompte</b> t'has estalviat <b>${eu(S)}</b>. Quin era el preu sense descompte?`,P,'€',`El ${p} % del preu són ${fmt(S)} €. Quant és l'1 %? I el 100 %?`,`${fmt(S)} : ${p} · 100 = ${eu(P)}`,{vals:V(['Descompte',p+' %'],['Estalvi',eu(S)],['Preu','?']),tag:['? €',`−${p} %`,'']})}]
+};
+
+/* ---------- 2 · DESCOMPTES ENCADENATS ---------- */
+const tot=(a,b)=>100-(100-a)*(100-b)/100;
+const E={
+ t:[
+  ()=>{const P=pick([40,60,80,100,120]);return num(1,`Una motxilla costa <b>${P} €</b>. Té un primer descompte del <b>50 %</b>. Quant costa amb aquest primer descompte?`,P/2,'€','50 % = la meitat.',`${P} : 2 = ${eu(P/2)}`,{vals:V(['Preu',P+' €'],['1r descompte','50 %']),tag:[P+' €','−50 %','? €']})},
+  ()=>{const Qp=pick([20,30,40,50,60]);return num(1,`Unes sabates rebaixades valen <b>${Qp} €</b>. A la caixa et fan un <b>10 % més</b> de descompte sobre aquest preu. Quant pagues?`,Qp*.9,'€','Calcula el 10 % de '+Qp+' (divideix entre 10) i resta\'l.',`10 % de ${Qp} = ${fmt(Qp/10)} · ${Qp} − ${fmt(Qp/10)} = ${eu(Qp*.9)}`,{vals:V(['Preu rebaixat',Qp+' €'],['2n descompte','10 %']),tag:[Qp+' €','−10 %','? €']})},
+  ()=>{const [a,b]=pick([[20,10],[50,10],[10,10],[50,20]]),Fi=100*(100-a)*(100-b)/1e4;return num(1,`Una jaqueta costa <b>100 €</b>. Primer té un <b>${a} %</b> de descompte i després un <b>${b} %</b> més sobre el preu nou. Quant pagues?`,Fi,'€','Fes-ho en dos passos: primer el '+a+' % de 100 i resta. Després el '+b+' % del preu nou i resta.',`100 → ${100-a} € → ${fmt(Fi)} €`,{vals:V(['Preu','100 €'],['1r',a+' %'],['2n',b+' %']),tag:['100 €',`−${a}% −${b}%`,'? €']})},
+  ()=>{const [a,b,s]=pick([[20,10,30],[10,10,20],[50,50,100],[30,20,50]]);return opt(1,`Fer un <b>${a} %</b> de descompte i després un <b>${b} %</b> més, és el mateix que fer un <b>${s} %</b>?`,[`No, és menys del ${s} %`,`Sí, és exactament el ${s} %`,`No, és més del ${s} %`],'El segon descompte es fa sobre un preu més petit. Prova-ho amb 100 €.',`Amb 100 €: pagues ${fmt((100-a)*(100-b)/100)} €, és un ${fmt(tot(a,b))} % de descompte.`,{tag:['100 €',`−${a}% −${b}%`,`−${s}% ?`]})}],
+ v:[
+  ()=>{const P=pick([80,120,200,300,400]),[a,b]=pick([[20,10],[25,20],[40,10],[30,10],[50,20]]),Fi=P*(100-a)*(100-b)/1e4;return num(1,`Una tele de <b>${P} €</b> té un <b>${a} %</b> de descompte i, a la caixa, un <b>${b} %</b> més sobre el preu rebaixat. Quant pagues?`,Fi,'€','Dos passos, o multiplica per '+fmt((100-a)/100)+' i després per '+fmt((100-b)/100)+'.',`${P} · ${fmt((100-a)/100)} · ${fmt((100-b)/100)} = ${eu(Fi)}`,{vals:V(['Preu',P+' €'],['1r',a+' %'],['2n',b+' %']),tag:[P+' €',`−${a}% −${b}%`,'? €']})},
+  ()=>{const [a,b]=pick([[20,10],[25,20],[40,10],[30,10],[50,20],[10,10]]);return num(1,`Un <b>${a} %</b> de descompte i després un <b>${b} %</b> més. Quin és el <b>descompte total</b>, en percentatge?`,tot(a,b),'%','Prova-ho amb un preu de 100 €: quant pagues al final?',`100 → ${100-a} → ${fmt((100-a)*(100-b)/100)} €: descompte total ${fmt(tot(a,b))} %`,{tag:['100 €',`−${a}% −${b}%`,'−? %']})},
+  ()=>{const [a,b]=pick([[20,10],[10,10],[30,20],[50,50]]);return opt(1,`L'Anna diu: «Un ${a} % i després un ${b} % és el mateix que un ${a+b} %». Té raó?`,[`No: el descompte total és més petit`,`Sí: els percentatges se sumen`,`No: el descompte total és més gran`],'El segon descompte es calcula sobre un preu que ja és més baix.',`Total: ${fmt(tot(a,b))} %, menys que ${a+b} %`,{tag:['',`−${a}% −${b}%`,`= −${a+b}% ?`]})},
+  ()=>{const [a,b]=pick([[20,10],[25,20],[40,10],[30,10],[10,10]]);return num(1,`Per aplicar un <b>${a} %</b> i després un <b>${b} %</b> de descompte amb una sola multiplicació, per quin nombre decimal multipliques el preu?`,(100-a)*(100-b)/1e4,'','Multiplica els dos nombres: '+fmt((100-a)/100)+' i '+fmt((100-b)/100)+'.',`${fmt((100-a)/100)} · ${fmt((100-b)/100)} = ${fmt((100-a)*(100-b)/1e4)}`,{tag:['× ?',`−${a}% −${b}%`,'']})},
+  ()=>{const [s,a,b]=pick([[30,20,10],[25,10,10],[40,20,20],[35,20,20],[25,20,10]]),t=tot(a,b),best=s>t?'La botiga A':'La botiga B';
+   return opt(1,`La botiga A fa un <b>${s} %</b> de descompte. La botiga B fa un <b>${a} %</b> i després un <b>${b} %</b> més. Si el preu inicial és el mateix, on surt més barat?`,[best,best==='La botiga A'?'La botiga B':'La botiga A','Costen igual'],'Calcula el descompte total de la botiga B (prova amb 100 €).',`A: −${s} % · B: −${fmt(t)} %`,{vals:V(['A',`−${s} %`],['B',`−${a} % −${b} %`])})}],
+ b:[
+  ()=>{const [a,b,ok,w1,w2]=pick([[50,50,'25 €','0 €','50 €'],[50,10,'45 €','40 €','50 €']]);return opt(1,`Preu: <b>100 €</b>.<br>Primer: <b>−${a} %</b>.<br>Després: <b>−${b} %</b> del preu nou.<br>Quant pagues?`,[ok,w1,w2],`Pas 1: 100 − ${a} = ${100-a} €. Pas 2: treu el ${b} % de ${100-a} €.`,`100 → ${100-a} € → ${ok}`,{vals:V(['Preu','100 €'],['1r',`−${a} %`],['2n',`−${b} %`]),tag:['100 €',`−${a}% −${b}%`,'? €']})},
+  ()=>{const [a,b]=pick([[10,10],[20,10],[50,20]]),Fi=(100-a)*(100-b)/100;return num(1,`Preu: <b>100 €</b>.<br>Primer: <b>−${a} %</b>.<br>Després: <b>−${b} %</b> del preu nou.<br>Quant pagues?`,Fi,'€',`Pas 1: 100 − ${a} = ${100-a} €. Pas 2: el ${b} % de ${100-a} és ${fmt((100-a)*b/100)} €.`,`100 → ${100-a} € → ${eu(Fi)}`,{vals:V(['Preu','100 €'],['1r',`−${a} %`],['2n',`−${b} %`]),tag:['100 €',`−${a}% −${b}%`,'? €']})},
+  ()=>opt(1,'<b>−10 %</b> i després <b>−10 %</b>.<br>És el mateix que <b>−20 %</b>?',['No, és una mica menys','Sí, és igual','No, és més'],'Prova amb 100 €: 100 → 90 → ?','100 → 90 → 81 €. Total: −19 %.',{tag:['100 €','−10% −10%','−20% ?']})],
+ l:[
+  ()=>{const P=pick([200,400,500,1000]),[a,b,c]=pick([[10,20,50],[20,25,10]]),Fi=P*(100-a)*(100-b)*(100-c)/1e6;return num(1,`Un ordinador de <b>${P} €</b> té tres descomptes seguits: <b>${a} %</b>, després <b>${b} %</b> i després <b>${c} %</b>. Quant pagues?`,Fi,'€','Multiplica pels tres decimals: '+[a,b,c].map(x=>fmt((100-x)/100)).join(' · '),`${P} · ${fmt((100-a)/100)} · ${fmt((100-b)/100)} · ${fmt((100-c)/100)} = ${eu(Fi)}`,{vals:V(['Preu',P+' €'],['Descomptes',`${a} %, ${b} %, ${c} %`]),tag:[P+' €',`−${a} −${b} −${c}%`,'? €']})},
+  ()=>{const [a,b]=pick([[15,20],[25,40],[12,25],[35,20]]);return num(1,`Un <b>${a} %</b> de descompte i després un <b>${b} %</b>. Quin descompte únic, en percentatge, fa el mateix efecte?`,tot(a,b),'%','Multiplica '+fmt((100-a)/100)+' · '+fmt((100-b)/100)+': és el que pagues.',`${fmt((100-a)/100)} · ${fmt((100-b)/100)} = ${fmt((100-a)*(100-b)/1e4)} → ${fmt(tot(a,b))} %`,{tag:['',`−${a}% −${b}%`,'−? %']})},
+  ()=>{const P=pick([50,100,150,250]),Fi=P*.72;return num(1,`Després d'un <b>20 %</b> de descompte i d'un <b>10 %</b> més, pagues <b>${eu(Fi)}</b>. Quin era el preu inicial?`,P,'€','Amb els dos descomptes pagues el 0,8 · 0,9 = 0,72 del preu.',`${fmt(Fi)} : 0,72 = ${eu(P)}`,{vals:V(['Descomptes','20 % i 10 %'],['Pagues',eu(Fi)]),tag:['? €','−20% −10%',eu(Fi)]})},
+  ()=>{const P=pick([50,100,150,200,250]);return num(1,`Una botiga <b>puja un 20 %</b> el preu d'un abric de <b>${P} €</b> i, una setmana després, el <b>rebaixa un 20 %</b>. Quant val ara?`,P*.96,'€','Pujar un 20 % és × 1,2. Rebaixar un 20 % és × 0,8.',`${P} · 1,2 · 0,8 = ${eu(P*.96)}`,{vals:V(['Preu',P+' €'],['Puja','+20 %'],['Rebaixa','−20 %']),tag:[P+' €','+20% −20%','? €']})},
+  ()=>{const [a,T,x]=pick([[20,40,25],[25,40,20],[50,60,20],[20,52,40],[40,55,25]]);return num(1,`Un producte ja té un <b>${a} %</b> de descompte. Quin segon descompte cal fer perquè el descompte total sigui del <b>${T} %</b>?`,x,'%',`Amb 100 €: després del primer en pagues ${100-a}. Al final n'has de pagar ${100-T}.`,`${100-a} € → ${100-T} €: ${100-a-(100-T)} : ${100-a} = ${fmt(x/100)} → ${x} %`,{tag:['100 €',`−${a}% −?%`,`−${T}%`]})}]
+};
+
+/* ---------- 3 · FRACCIONS (problemes de context) ---------- */
+const NOM=['l\'Anna','en Biel','la Carla','en Dani','la Laia','en Nil','la Martina','en Pau'];
+const Fr={
+ t:[
+  ()=>{const n=pick([2,3,4,5]),N=n*pick([3,4,5,6]);return num(2,`Tens <b>${N} caramels</b> i en dones <b>1/${n}</b> a la teva germana. Quants caramels li dones?`,N/n,'','1/'+n+' vol dir dividir entre '+n+'.',`${N} : ${n} = ${N/n}`,{vals:V(['Total',N],['Fracció','1/'+n]),pie:[1,n]})},
+  ()=>{const n=pick([4,5]),k=pick([2,3]),N=n*pick([4,5,6]);return num(2,`A l'excursió hi van <b>${k}/${n}</b> dels <b>${N} alumnes</b> de la classe. Quants alumnes hi van?`,N*k/n,'alumnes','Primer 1/'+n+': '+N+' : '+n+'. Després multiplica per '+k+'.',`${N} : ${n} = ${N/n} · ${N/n} · ${k} = ${N*k/n}`,{vals:V(['Alumnes',N],['Hi van',`${k}/${n}`]),pie:[k,n]})},
+  ()=>{const n=pick([6,8]),k=pick([1,2,3,5].filter(x=>x<n));return num(2,`Una pizza té <b>${n} trossos</b>. Te'n menges <b>${k}/${n}</b>. Quants trossos queden?`,n-k,'trossos',`${k}/${n} són ${k} trossos de ${n}.`,`${n} − ${k} = ${n-k}`,{vals:V(['Trossos',n],['Menges',`${k}/${n}`]),pie:[k,n]})},
+  ()=>{const n=pick([4,6,8]),k=pick([1,3].filter(x=>gcd(x,n)===1&&x<n));return frc(2,`Us mengeu <b>${k}/${n}</b> d'un pastís. Quina fracció del pastís queda?`,[n-k,n],`El pastís sencer són ${n}/${n}. Treu-ne ${k}/${n}.`,`${n}/${n} − ${k}/${n} = ${n-k}/${n}`,{vals:V(['Pastís',`${n}/${n}`],['Us mengeu',`${k}/${n}`]),pie:[k,n]})},
+  ()=>{const n=pick([2,4,5,10]),N=n*pick([5,10]);return num(2,`Tens <b>${N} €</b> i gastes <b>1/${n}</b> en un llibre. Quants euros gastes?`,N/n,'€','Divideix entre '+n+'.',`${N} : ${n} = ${eu(N/n)}`,{vals:V(['Tens',N+' €'],['Gastes','1/'+n]),pie:[1,n]})},
+  ()=>{const N=4*pick([4,5,6,8,10]);return num(2,`Repartim <b>${N} cromos</b>: <b>la meitat</b> per a l'Anna, <b>1/4</b> per al Biel i la resta per a la Carla. Quants cromos té la Carla?`,N/4,'cromos',`La meitat: ${N} : 2. Un quart: ${N} : 4. Suma'ls i resta-ho de ${N}.`,`${N/2} + ${N/4} = ${3*N/4} · ${N} − ${3*N/4} = ${N/4}`,{vals:V(['Cromos',N],['Anna','1/2'],['Biel','1/4']),pie:[3,4]})}],
+ v:[
+  ()=>{const n=pick([3,5,6,8]),k=pick([...Array(n-1).keys()].map(x=>x+1).filter(x=>gcd(x,n)===1&&x>1)||[1]),N=n*pick([10,15,20,30]);return num(2,`Dels <b>${N} alumnes</b> de l'institut que van a la festa de Nadal, <b>${k}/${n}</b> hi van disfressats. Quants alumnes van disfressats?`,N*k/n,'alumnes',`Divideix entre ${n} i multiplica per ${k}.`,`${N} : ${n} · ${k} = ${N*k/n}`,{vals:V(['Alumnes',N],['Disfressats',`${k}/${n}`]),pie:[k,n]})},
+  ()=>{const n=pick([4,5,8]),k=pick([...Array(n-1).keys()].map(x=>x+1).filter(x=>gcd(x,n)===1)),N=n*pick([5,10,15]);return num(2,`Tens <b>${N} €</b> i gastes <b>${k}/${n}</b> en roba. Quants euros et queden?`,N*(n-k)/n,'€',`Gastes ${N} : ${n} · ${k}. Resta-ho de ${N}. (O calcula directament ${n-k}/${n} de ${N}.)`,`Et queden ${n-k}/${n} de ${N} = ${eu(N*(n-k)/n)}`,{vals:V(['Tens',N+' €'],['Gastes',`${k}/${n}`],['Et queden','?']),pie:[k,n]})},
+  ()=>{const [a,b,c,d,ra,rb]=pick([[1,4,1,3,5,12],[1,2,1,3,1,6],[1,3,1,6,1,2],[2,5,1,10,1,2],[1,4,1,6,7,12],[3,8,1,4,3,8]]),[x,y]=[NOM[0],NOM[1]];return frc(2,`${x[0].toUpperCase()+x.slice(1)} es menja <b>${a}/${b}</b> d'una pizza i ${y} <b>${c}/${d}</b>. Quina fracció de la pizza queda?`,[ra,rb],`Passa-ho a un mateix denominador i resta-ho de la pizza sencera (1).`,`1 − ${a}/${b} − ${c}/${d} = ${ra}/${rb}`,{vals:V([x.replace(/^(l'|la |en )/,''),`${a}/${b}`],[y.replace(/^(l'|la |en )/,''),`${c}/${d}`])})},
+  ()=>{const n=pick([3,4,5]),k=pick([...Array(n-1).keys()].map(x=>x+1).filter(x=>gcd(x,n)===1&&x>1).concat([1])),m=pick([20,30,40,60]);return num(2,`Els <b>${k}/${n}</b> d'un dipòsit d'aigua són <b>${k*m} litres</b>. Quants litres hi caben quan és ple?`,n*m,'L',`Si ${k}/${n} són ${k*m} L, 1/${n} són ${k*m} : ${k}. El dipòsit sencer són ${n}/${n}.`,`1/${n} = ${m} L · ${n}/${n} = ${n*m} L`,{vals:V([`${k}/${n}`,k*m+' L'],['Ple','?']),pie:[k,n]})},
+  ()=>{const [a,b,c,d,f,mult]=pick([[1,3,1,4,1/2,12],[1,2,1,3,1/3,6],[1,4,1,3,1/2,12],[2,5,1,2,3/10,10]]),N=mult*pick([3,4,5,6]);return num(2,`Tens <b>${N} €</b>. Gastes <b>${a}/${b}</b> en un regal i, després, <b>${c}/${d} del que et queda</b> en una entrada de cinema. Quants euros et queden?`,N*f,'€',`Pas 1: gastes ${a}/${b} de ${N}. Pas 2: calcula ${c}/${d} del que queda i resta-ho.`,`${N} → ${N*(b-a)/b} € → ${eu(N*f)}`,{vals:V(['Tens',N+' €'],['1r',`${a}/${b}`],['2n',`${c}/${d} del que queda`])})},
+  ()=>{const [a,b,c,d,f,mult]=pick([[1,3,1,4,5/12,12],[1,2,1,3,1/6,6],[1,4,1,5,11/20,20],[1,3,1,6,1/2,6]]),N=mult*pick([2,3,4]);return num(2,`Repartim <b>${N} cromos</b>: <b>${a}/${b}</b> per a l'Anna, <b>${c}/${d}</b> per al Biel i la resta per a la Carla. Quants cromos té la Carla?`,N*f,'cromos',`Calcula els cromos de l'Anna i del Biel i resta'ls de ${N}.`,`${N*a/b} + ${N*c/d} = ${N*a/b+N*c/d} · ${N} − ${N*a/b+N*c/d} = ${N*f}`,{vals:V(['Cromos',N],['Anna',`${a}/${b}`],['Biel',`${c}/${d}`])})},
+  ()=>{const n=pick([5,7,8,9]),k=pick([2,3,4].filter(x=>gcd(x,n)===1)),N=n*pick([3,4,5]);const [p,q]=red(n-k,n);return frc(2,`En una classe de <b>${N} alumnes</b>, <b>${k}/${n}</b> venen a l'institut en bus i la resta hi venen a peu. Quina fracció dels alumnes hi ve a peu?`,[n-k,n],'Tota la classe és '+n+'/'+n+'.',`${n}/${n} − ${k}/${n} = ${fr(p,q)}`,{vals:V(['Alumnes',N],['En bus',`${k}/${n}`],['A peu','?']),pie:[k,n]})}],
+ b:[
+  ()=>{const n=pick([6,8]),k=pick([1,3,5].filter(x=>x<n&&gcd(x,n)===1));return opt(2,`Una pizza té <b>${n} trossos</b>.<br>Te'n menges <b>${k}</b>.<br>Quina fracció t'has menjat?`,[fr(k,n),fr(n,k),fr(k,n-k),fr(n-k,n)],'A dalt: els trossos que menges. A baix: tots els trossos.',`${k} de ${n} = ${k}/${n}`,{vals:V(['Trossos',n],['Menges',k]),pie:[k,n]})},
+  ()=>{const [n,N]=pick([[2,10],[2,20],[2,30],[4,20],[4,40]]);return num(2,`Tens <b>${N} €</b>.<br>Gastes <b>1/${n}</b>${n===2?' (la meitat)':' (un quart)'}.<br>Quants euros gastes?`,N/n,'€','Divideix entre '+n+'.',`${N} : ${n} = ${eu(N/n)}`,{vals:V(['Tens',N+' €'],['Gastes','1/'+n]),pie:[1,n]})},
+  ()=>{const n=pick([4,6,8]),k=pick([1,3].filter(x=>gcd(x,n)===1));return opt(2,`Un pastís té <b>${n} trossos</b>.<br>Us en mengeu <b>${k}</b>.<br>Quina fracció queda?`,[fr(n-k,n),fr(k,n),fr(n-k,k)],`Queden ${n-k} trossos de ${n}.`,`Queden ${n-k} de ${n} = ${n-k}/${n}`,{vals:V(['Trossos',n],['Mengeu',k]),pie:[k,n]})},
+  ()=>{const n=pick([3,4]),N=n*pick([3,4,5]);return num(2,`Hi ha <b>${N} caramels</b>.<br><b>1/${n}</b> són de maduixa.<br>Quants són de maduixa?`,N/n,'','1/'+n+' = divideix entre '+n+'.',`${N} : ${n} = ${N/n}`,{vals:V(['Caramels',N],['Maduixa','1/'+n]),pie:[1,n]})},
+  ()=>{const N=4*pick([3,4,5]);return num(2,`Tens <b>${N} cromos</b>.<br>Regales <b>1/4</b>.<br>Quants cromos et queden?`,N*3/4,'cromos',`Regales ${N} : 4 = ${N/4}. Resta-ho de ${N}.`,`${N} − ${N/4} = ${N*3/4}`,{vals:V(['Cromos',N],['Regales','1/4']),pie:[1,4]})}],
+ l:[
+  ()=>{const n=pick([5,7,8]),k=pick([2,3].filter(x=>gcd(x,n)===1)),m=pick([4,6,8,12]),X=n*m,R=(n-k)*m;return num(2,`Gastes <b>${k}/${n}</b> dels teus diners i encara et queden <b>${R} €</b>. Quants diners tenies?`,X,'€',`Si gastes ${k}/${n}, et queden ${n-k}/${n}. Aquests ${n-k}/${n} són ${R} €.`,`1/${n} = ${R} : ${n-k} = ${m} € · ${n}/${n} = ${eu(X)}`,{vals:V(['Gastes',`${k}/${n}`],['Queden',R+' €'],['Tenies','?']),pie:[k,n]})},
+  ()=>{const [a,b,c,d,p,q]=pick([[1,3,1,4,1,2],[1,2,1,3,2,3],[2,5,1,2,7,10],[1,4,1,2,5,8],[1,5,1,4,2,5]]);return frc(2,`Gastes <b>${a}/${b}</b> de la paga i, després, <b>${c}/${d} del que et queda</b>. Quina fracció de la paga t'has gastat en total?`,[p,q],`El segon cop gastes ${c}/${d} de ${b-a}/${b}: multiplica-les. Després suma-ho a ${a}/${b}.`,`${a}/${b} + ${c}/${d} · ${b-a}/${b} = ${p}/${q}`,{vals:V(['1r',`${a}/${b}`],['2n',`${c}/${d} del que queda`])})},
+  ()=>{const N=12*pick([10,20,30,50]);return num(2,`Un dipòsit té <b>${N} litres</b>. El dilluns se'n gasta <b>1/4</b>, el dimarts <b>1/3</b> i el dimecres <b>1/6</b> (sempre del dipòsit ple). Quants litres queden?`,N/4,'L','Suma les tres fraccions (denominador 12) i mira quina part queda.',`1/4 + 1/3 + 1/6 = 9/12 · queden 3/12 = 1/4 de ${N} = ${N/4} L`,{vals:V(['Dipòsit',N+' L'],['Dl','1/4'],['Dt','1/3'],['Dc','1/6'])})},
+  ()=>{const N=10*pick([4,6,8,12,15]);return num(2,`Una ruta de <b>${N} km</b>. El primer dia en fem <b>2/5</b> i el segon dia <b>la meitat del que queda</b>. Quants km falten per acabar?`,N*3/10,'km',`Primer dia: 2/5 de ${N}. Queden ${N*3/5} km; el segon dia en fem la meitat.`,`${N} → ${N*3/5} km → ${N*3/10} km`,{vals:V(['Ruta',N+' km'],['1r dia','2/5'],['2n dia','1/2 del que queda'])})},
+  ()=>{const [a,b,c,d,f]=pick([[1,3,1,4,1/2],[1,2,1,3,1/3],[1,4,1,3,1/2],[2,5,1,2,3/10]]),R=pick([12,15,18,21,24,30]),X=R/f;return num(2,`Gastes <b>${a}/${b}</b> dels teus diners i, després, <b>${c}/${d} del que et queda</b>. Al final tens <b>${R} €</b>. Quants diners tenies al principi?`,X,'€',`Quina fracció del total et queda al final? (${b-a}/${b} · ${d-c}/${d})`,`Et queda ${b-a}/${b} · ${d-c}/${d} = ${fr(...red((b-a)*(d-c),b*d))} del total → ${R} : ${fr(...red((b-a)*(d-c),b*d))} = ${eu(X)}`,{vals:V(['1r',`${a}/${b}`],['2n',`${c}/${d} del que queda`],['Queden',R+' €'])})},
+  ()=>{const [a,b,c,d,p,q]=pick([[1,3,3,4,1,4],[2,5,1,2,1,5],[3,4,2,3,1,2],[5,6,3,5,1,2]]);return frc(2,`<b>${a}/${b}</b> dels alumnes de 2n van al teatre. D'aquests, <b>${c}/${d}</b> són noies. Quina fracció de tots els alumnes de 2n són noies que van al teatre?`,[p,q],`És ${c}/${d} de ${a}/${b}: multiplica les fraccions.`,`${c}/${d} · ${a}/${b} = ${p}/${q}`,{vals:V(['Teatre',`${a}/${b}`],['Noies',`${c}/${d} d'aquests`])})}]
+};
+
+function makeQs(lv){const id=LV[lv].id,c=LV[lv].cnt,out=[];
+ [D,E,Fr].forEach((G,b)=>{const g=shuffle(G[id]);for(let i=0;i<c[b];i++)out.push(g[i%g.length]())});
+ return out}
+
+/* ---------- estat ---------- */
+const PFX='preu.v1.';
+let S=null,cur=null,tick=0,K=null;
+const save=()=>{if(!S)return;try{localStorage.setItem(PFX+S.key,JSON.stringify(S));localStorage.setItem(PFX+'cur',S.key)}catch(e){}};
+const load=k=>{try{return JSON.parse(localStorage.getItem(PFX+k)||'null')}catch(e){return null}};
+let easy=false;try{easy=localStorage.getItem(PFX+'easy')==='1'}catch(e){}
+const setEasy=v=>{easy=v;document.body.classList.toggle('easy',v);$('#bEasy').setAttribute('aria-pressed',v);try{localStorage.setItem(PFX+'easy',v?'1':'0')}catch(e){}};
+$('#bEasy').onclick=()=>setEasy(!easy);setEasy(easy);
+const NQ=()=>S.qs.length;
+const pts=()=>S.res.reduce((a,r)=>a+(r?r.p:0),0);
+const nota10=()=>Math.round(pts()/NQ()*100);
+const show=id=>['#scrMenu','#scrGame','#scrEnd'].forEach(s=>$(s).hidden=s!==id);
+const setLvl=lv=>{const L=LV[lv];document.documentElement.style.setProperty('--lvl',L.c);const c=$('#cLvl');c.hidden=false;c.textContent=L.n.toUpperCase()+(S&&S.test?' · PROVA':'')};
+
+/* ---------- codi de comprovació ---------- */
+const dayOf=d=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
+function mkCode(n10,ex,lv,day,key){const n=n10+101*(Math.min(ex,35)+36*(lv+4*day)),c=(n*7919+104729+kHash(key)*131)%1296;return n.toString(36).toUpperCase()+'-'+c.toString(36).toUpperCase().padStart(2,'0')}
+function rdCode(s,key){const m=/^([0-9A-Z]+)-([0-9A-Z]{2})$/.exec(String(s).trim().toUpperCase().replace(/\s/g,''));if(!m)return null;const n=parseInt(m[1],36);if(((n*7919+104729+kHash(key)*131)%1296)!==parseInt(m[2],36))return null;const n10=n%101;let r=(n-n10)/101;const ex=r%36;r=(r-ex)/36;const lv=r%4,day=(r-lv)/4;if(day<1||day>366||n10>100)return null;return{n10,ex,lv,day}}
+$('#vBtn').onclick=()=>{const ki=keyInfo($('#vKey').value),o=$('#vOut');if(!ki){o.textContent='Clau no vàlida.';return}const r=rdCode($('#vIn').value,ki.k);if(!r){o.textContent='El codi no és vàlid per a aquesta clau.';return}const d=new Date(new Date().getFullYear(),0,r.day);o.textContent=`Nota ${fmt(r.n10/10)} · ${LV[r.lv].n} · ${r.ex>=35?'35 o més':r.ex} sortides · ${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long'})}${r.lv!==ki.lv?' · ATENCIÓ: el color no és el de la clau':''}`};
+$('#rBtn').onclick=()=>{if($('#rIn').value.trim().toUpperCase()!=='ESTATUT')return;try{Object.keys(localStorage).filter(k=>k.startsWith(PFX)&&k!==PFX+'easy').forEach(k=>localStorage.removeItem(k))}catch(e){}S=null;K=null;$('#rIn').value='';$('#keyIn').value='';menu();$('#mNote').hidden=false;$('#mNote').textContent="S'han esborrat els intents d'aquest ordinador."};
+
+/* ---------- escena 3D ---------- */
+const G={set(){},burst(){},tag(){},pie(){},lit(){}};
+import('three').then(async THREE=>{
+ const host=$('#stage');let R;
+ try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return}
+ try{await document.fonts.ready}catch(e){}
+ R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;R.outputColorSpace=THREE.SRGBColorSpace;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ R.domElement.setAttribute('aria-hidden','true');host.prepend(R.domElement);
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1.6,.1,100);
+ scene.add(new THREE.HemisphereLight(0xc9b8ff,0x2a2238,1.6));
+ const key=new THREE.SpotLight(0xffffff,70,22,.55,.6,2);key.position.set(1,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0006;scene.add(key);
+ const pl=new THREE.PointLight(0xFF2E7E,30,14,2);pl.position.set(-4,3,2);scene.add(pl);
+ const cy=new THREE.PointLight(0x22D3EE,30,14,2);cy.position.set(4.5,3,1.5);scene.add(cy);
+ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.3},o));
+ const mesh=(g,m,p,par)=>{const x=new THREE.Mesh(g,m);if(p)x.position.set(...p);x.castShadow=true;(par||scene).add(x);return x};
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.ShadowMaterial({opacity:.55}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ const counter=mesh(new THREE.BoxGeometry(7.2,.1,2.4),new THREE.MeshStandardMaterial({color:0x3a2f5c,metalness:.9,roughness:.15,transparent:true,opacity:.35}),[0,.05,.2]);counter.receiveShadow=true;counter.castShadow=false;
+ const edge=mesh(new THREE.BoxGeometry(7.2,.025,.025),new THREE.MeshBasicMaterial({color:0x22D3EE}),[0,.1,1.4]);edge.castShadow=false;
+ /* rètols de neó (un per bloc) */
+ const txTex=(draw,w=512,h=256)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return{t,c,x}};
+ const SYM=['%','% %','¾'],signs=[];
+ BL.forEach((b,k)=>{const {t}=txTex((x,w,h)=>{x.clearRect(0,0,w,h);x.font=`700 ${k===1?130:170}px "Chakra Petch",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.shadowColor=b.c;x.shadowBlur=28;x.fillStyle='#fff';x.lineWidth=10;x.strokeStyle=b.c;x.strokeText(SYM[k],w/2,h/2+8);x.fillText(SYM[k],w/2,h/2+8);x.fillText(SYM[k],w/2,h/2+8)});
+  const g=new THREE.Group();g.position.set(-2.7+k*2.7,3.05,-1.9);g.scale.setScalar(.82);scene.add(g);
+  const frame=mesh(new THREE.TorusGeometry(.78,.045,10,48),new THREE.MeshStandardMaterial({color:b.c,emissive:b.c,emissiveIntensity:.6}),null,g);frame.scale.set(1.35,.75,1);
+  const pm=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5});
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(2,1),pm);g.add(p);
+  const lt=new THREE.PointLight(new THREE.Color(b.c),4,5,2);lt.position.set(0,0,.6);g.add(lt);
+  signs.push({g,frame,pm,lt,v:.35,goal:.35})});
+ /* etiqueta de preu */
+ const tagG=new THREE.Group();tagG.position.set(-.15,2.3,.9);tagG.scale.setScalar(1.3);scene.add(tagG);
+ mesh(new THREE.CylinderGeometry(.008,.008,1.2,6),M(0xdddddd),[0,.6,0],tagG);
+ const sh=new THREE.Shape();const tw=1.5,th=1.05,r=.12;
+ sh.moveTo(-tw/2+r,-th);sh.lineTo(tw/2-r,-th);sh.quadraticCurveTo(tw/2,-th,tw/2,-th+r);sh.lineTo(tw/2,-.28);sh.lineTo(0,0);sh.lineTo(-tw/2,-.28);sh.lineTo(-tw/2,-th+r);sh.quadraticCurveTo(-tw/2,-th,-tw/2+r,-th);
+ const hole=new THREE.Path();hole.absarc(0,-.17,.05,0,Math.PI*2,true);sh.holes.push(hole);
+ const tagBody=mesh(new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,bevelSegments:2}),M(0xfff6e6,{roughness:.6,metalness:0}),null,tagG);
+ const TT=txTex(()=>{},512,320);const face=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.86),new THREE.MeshBasicMaterial({map:TT.t,transparent:true}));face.position.set(0,-.62,.062);tagG.add(face);
+ function drawTag(lines){const {x,c}=TT;x.clearRect(0,0,c.width,c.height);if(!lines){TT.t.needsUpdate=true;tagG.visible=false;return}tagG.visible=true;
+  x.textAlign='center';x.textBaseline='middle';const [a,b,d]=lines;
+  x.fillStyle='#3a3350';x.font='700 70px "Chakra Petch",sans-serif';if(a){x.fillText(a,256,62);if(/€/.test(a)&&/−/.test(b||'')){const w=x.measureText(a).width;x.strokeStyle='#FF2E7E';x.lineWidth=7;x.beginPath();x.moveTo(256-w/2-6,66);x.lineTo(256+w/2+6,58);x.stroke()}}
+  x.fillStyle='#FF2E7E';x.font=`700 ${(b||'').length>11?58:78}px "Chakra Petch",sans-serif`;if(b)x.fillText(b,256,160);
+  x.fillStyle='#0f0d17';x.font='700 84px "Chakra Petch",sans-serif';if(d)x.fillText(d,256,262);TT.t.needsUpdate=true}
+ /* pastís a porcions */
+ const cakeG=new THREE.Group();cakeG.position.set(2.45,.12,.55);scene.add(cakeG);
+ mesh(new THREE.CylinderGeometry(.85,.9,.06,40),M(0xd9d4e6,{metalness:.8,roughness:.2}),[0,.03,0],cakeG);
+ const sliceG=new THREE.Group();sliceG.position.y=.06;cakeG.add(sliceG);
+ const cream=M(0x6b5a7a,{roughness:.7,metalness:0}),hot=M(0xFBBF24,{emissive:0xFBBF24,emissiveIntensity:.9,roughness:.5,metalness:0});
+ let pieN=0,pieK=0;
+ function buildPie(k,n){while(sliceG.children.length)sliceG.remove(sliceG.children[0]);pieN=n;pieK=k;if(!n){cakeG.visible=false;return}cakeG.visible=true;
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.42,24,1,false,i/n*Math.PI*2+.02,Math.PI*2/n-.04),i<k?hot:cream);s.castShadow=true;s.position.y=.21;const a=(i+.5)/n*Math.PI*2;s.userData={a,o:i<k?.12:0};sliceG.add(s)}}
+ /* paquets de regal */
+ const gifts=[];[[-2.7,.3,.7,0xFF2E7E],[-2.15,.22,1.05,0x22D3EE],[-2.45,.62,.7,0xFBBF24]].forEach(([x,s,z,c],i)=>{const g=new THREE.Group();g.position.set(x,.12+(i===2?.6:0)+s/2,z);scene.add(g);
+  mesh(new THREE.BoxGeometry(s*1.6,s,s*1.6),M(0x221c33,{metalness:.4}),null,g);mesh(new THREE.BoxGeometry(s*1.62,s*1.02,.06),M(c,{emissive:c,emissiveIntensity:.7}),null,g);mesh(new THREE.BoxGeometry(.06,s*1.02,s*1.62),M(c,{emissive:c,emissiveIntensity:.7}),null,g);gifts.push({g,bump:0})});
+ let flash=0;const fc=new THREE.Color();
+ G.tag=drawTag;G.pie=(p)=>{if(!p){buildPie(0,0);return}buildPie(p[0],p[1])};
+ G.lit=(b,v)=>{signs.forEach((s,k)=>s.goal=k===b?1:.3+.5*v[k])};
+ G.burst=(c,b)=>{flash=1;fc.set(c);const s=signs[b];if(s)s.pop=1;gifts.forEach(g=>g.bump=1)};
+ function fit(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;const z=9*Math.max(1,1.5/cam.aspect);cam.position.set(0,2.6,z);cam.lookAt(0,1.25,0);cam.updateProjectionMatrix()}
+ new ResizeObserver(fit).observe(host);fit();
+ const clock=new THREE.Clock();drawTag(null);buildPie(0,0);
+ R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,k=1-Math.pow(.02,dt);
+  signs.forEach((s,i)=>{s.v+=(s.goal-s.v)*k;s.pop=Math.max(0,(s.pop||0)-dt*1.4);const fl=s.v+.35*s.pop+.03*Math.sin(t*13+i*2);s.pm.opacity=cl(.15+.85*fl);s.frame.material.emissiveIntensity=.2+1.6*fl;s.lt.intensity=2+14*fl;s.g.scale.setScalar(.82*(1+.08*s.pop))});
+  tagG.rotation.z=Math.sin(t*1.1)*.05;tagG.rotation.y=Math.sin(t*.7)*.25;
+  sliceG.rotation.y=Math.sin(t*.35)*.35;sliceG.children.forEach(s=>{const o=s.userData.o+(s.userData.o?.03*Math.sin(t*3):0);s.position.x=Math.sin(s.userData.a)*o;s.position.z=Math.cos(s.userData.a)*o});
+  gifts.forEach((g,i)=>{g.bump=Math.max(0,g.bump-dt*1.6);g.g.position.y+=(Math.sin((1-g.bump)*Math.PI)*.25*g.bump);g.g.rotation.y=Math.sin(t*.5+i)*.15});
+  if(flash>0){flash=Math.max(0,flash-dt*1.2);cy.color.lerpColors(new THREE.Color(0x22D3EE),fc,flash);cy.intensity=30+120*flash}
+  R.render(scene,cam);gifts.forEach((g,i)=>{g.g.position.y-=(Math.sin((1-g.bump)*Math.PI)*.25*g.bump)})});
+}).catch(()=>{});
+
+function burst(txt,c){const b=document.createElement('div');b.className='burst';b.style.setProperty('--c',c);b.textContent=txt;$('#stage').append(b);setTimeout(()=>b.remove(),1500)}
+const ansTxt=q=>q.t==='frac'?fr(...red(q.ans[0],q.ans[1])):q.t==='opt'?q.okTxt:(q.unit==='€'?eu(q.ans):fmt(q.ans)+(q.unit&&q.unit!=='%'?' '+q.unit:q.unit==='%'?' %':''));
+function vals(q,solved){const v=$('#vals');v.innerHTML='';if(!q||!q.vals)return;q.vals.forEach(([k,x])=>{const d=document.createElement('div');const isQ=String(x).startsWith('?');d.className='val'+(isQ&&!solved?' q':'');d.innerHTML=`<small>${k}</small>${isQ&&solved?ansTxt(q):x}`;v.append(d)})}
+function tagLines(q,solved){if(!q.tag)return null;return q.tag.map(s=>{if(!solved||q.t==='opt'||!/\?/.test(s))return s;const a=q.t==='frac'?fr(...red(q.ans[0],q.ans[1])):fmt(q.ans);return s.replace('?',a)})}
+const blockScore=()=>BL.map((_,b)=>S.qs.map((q,i)=>q.b===b?(S.res[i]?S.res[i].p:0):null).filter(x=>x!==null));
+
+/* ---------- menú i clau ---------- */
+function keyPreview(){const ki=keyInfo($('#keyIn').value),o=$('#keyOk');$('#keyBox').classList.remove('err');
+ if(!ki){o.hidden=true;return null}o.hidden=false;document.documentElement.style.setProperty('--lvl',LV[ki.lv].c);$('#keyTxt').textContent=`Clau correcta · examen ${LV[ki.lv].n.toLowerCase()}${ki.test?' (prova del professorat)':''}`;return ki}
+$('#keyIn').oninput=keyPreview;
+$('#keyIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}};
+function menu(){show('#scrMenu');clearInterval(tick);$('#cTime').hidden=true;$('#cLvl').hidden=true;vals(null);G.tag(null);G.pie(null);G.lit(-1,[0,0,0]);
+ const n=$('#mNote');n.hidden=true;$('#bStart').textContent="Comença l'examen";
+ let ck=null;try{ck=localStorage.getItem(PFX+'cur')}catch(e){}
+ const st=ck&&load(ck);
+ if(st&&!st.done){$('#keyIn').value=st.key;keyPreview();$('#bStart').textContent="Continua l'examen";n.hidden=false;n.textContent='Hi ha un examen començat en aquest ordinador.'}
+ else if(st&&st.done&&!st.sent&&!st.test){S=st;K=keyInfo(st.key);end();}}
+function start(){
+ const ki=keyPreview();
+ if(!ki){$('#keyBox').classList.add('err');$('#keyIn').focus();const n=$('#mNote');n.hidden=false;n.textContent=$('#keyIn').value.trim()?'Clau no vàlida: revisa-la lletra a lletra.':'Escriu la clau del teu paperet.';return}
+ K=ki;const old=load(ki.k);
+ if(old&&old.done&&!ki.test){S=old;end();return}
+ if(old&&!old.done)S=old;
+ else{S={key:ki.k,lv:ki.lv,test:ki.test,qs:makeQs(ki.lv),idx:0,res:[],exits:0,t0:Date.now(),done:false,streak:0,sent:0};}
+ save();setLvl(S.lv);if(S.lv===2&&!S.easySet){setEasy(true);S.easySet=1;save()}
+ try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ clearInterval(tick);tick=setInterval(clockTick,1000);$('#cTime').hidden=false;clockTick();
+ show('#scrGame');ask()}
+function left_s(){return Math.max(0,MIN*60-Math.floor((Date.now()-S.t0)/1000))}
+function clockTick(){if(!S)return;const s=S.done?Math.max(0,MIN*60-Math.floor((S.t1-S.t0)/1000)):left_s(),c=$('#cTime');c.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');c.classList.toggle('low',!S.done&&s<=300);
+ if(!S.done&&s<=0)timeUp()}
+function timeUp(){if(S.done)return;if(cur&&cur.open){cur.open=false}for(let i=S.idx;i<NQ();i++)if(!S.res[i])S.res[i]={p:0,t:0,l:0,x:1};S.idx=NQ();S.done=true;S.t1=Math.min(Date.now(),S.t0+MIN*60000);S.day=dayOf(new Date());S.timeout=1;save();end()}
+function hud(){const N=NQ();$('#gNum').textContent=`Avís ${Math.min(S.idx+1,N)} de ${N}`;$('#gPts').textContent=`${fmt(pts())} punts`;
+ const st=$('#gStreak');st.hidden=S.streak<3;st.textContent=`Ratxa × ${S.streak}`;
+ const p=$('#gProg');p.innerHTML='';S.qs.forEach((q,k)=>{const i=document.createElement('i'),r=S.res[k];if(k&&S.qs[k-1].b!==q.b)i.className='g';if(r)i.classList.add(r.p>=1?'ok':r.p>0?'half':'ko');else if(k===S.idx)i.classList.add('cur');p.append(i)});
+ const bs=blockScore();G.lit(S.qs[Math.min(S.idx,NQ()-1)].b,bs.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0))}
+function ask(){
+ const q=S.qs[S.idx];cur={q,tries:0,hint:false,left:false,open:true,sel:-1};
+ hud();$('#warn').hidden=true;$('#hint').hidden=true;$('#fb').className='fb';$('#fb').innerHTML='';
+ $('#bNext').hidden=true;$('#bSend').hidden=false;$('#bHint').hidden=false;$('#bHint').disabled=false;
+ const B=BL[q.b];$('#qKick').textContent=`Bloc ${q.b+1} · ${B.n}`;$('#qKick').style.setProperty('--c',B.c);
+ $('#qText').innerHTML=q.text;const A=$('#qAns');A.innerHTML='';
+ if(q.t==='num'||q.t==='frac'){A.innerHTML=`<label class="ans"><input id="inp" inputmode="${q.t==='frac'?'text':'decimal'}" autocomplete="off" aria-label="Resposta" placeholder="${q.t==='frac'?'a/b':'?'}"><span>${q.unit||''}</span></label>${q.t==='frac'?'<p class="fhelp">Escriu la fracció amb una barra, per exemple 3/5.</p>':''}`;const i=$('#inp');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cur.open?send():next()}};setTimeout(()=>i.focus(),50)}
+ else{const d=document.createElement('div');d.className='opts';q.opts.forEach((o,k)=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.onclick=()=>{if(!cur.open)return;cur.sel=k;d.querySelectorAll('.opt').forEach((x,j)=>x.classList.toggle('sel',j===k))};d.append(b)});A.append(d)}
+ vals(q,false);G.tag(tagLines(q,false));G.pie(q.pie)}
+function parseNum(raw){raw=String(raw).trim().replace(/\s/g,'').replace(/€|%/g,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw))raw=raw.replace(/\./g,'');raw=raw.replace(',','.');if(raw===''||isNaN(Number(raw)))return null;return Number(raw)}
+function parseFrac(raw){const m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(raw));if(!m)return null;const a=+m[1],b=+m[2];return b?[a,b]:null}
+function send(){
+ if(!cur||!cur.open)return;const q=cur.q,fb=$('#fb');let good;
+ if(q.t==='num'){const v=parseNum($('#inp').value);if(v===null){fb.className='fb';fb.textContent='Escriu un nombre.';return}good=Math.abs(v-q.ans)<=1e-6*Math.max(1,Math.abs(q.ans))}
+ else if(q.t==='frac'){const v=parseFrac($('#inp').value);if(!v){fb.className='fb';fb.textContent='Escriu una fracció amb una barra, per exemple 3/5.';return}good=v[0]*q.ans[1]===v[1]*q.ans[0]}
+ else{if(cur.sel<0){fb.className='fb';fb.textContent='Tria una resposta.';return}good=cur.sel===q.ans}
+ cur.tries++;
+ if(good){let p=[1,.5,.25][cur.tries-1]-(cur.hint?.25:0);if(cur.left)p=0;p=Math.max(0,p);close(p,true);return}
+ if(q.t==='opt'){const bs=document.querySelectorAll('.opt');bs[cur.sel].classList.add('bad');bs[cur.sel].classList.remove('sel');bs[cur.sel].disabled=true;cur.sel=-1}
+ if(cur.tries>=3){close(0,false);return}
+ fb.className='fb bad';fb.textContent=`No és correcte. Et ${3-cur.tries===1?'queda 1 intent':'queden 2 intents'}.`;
+ if(q.t!=='opt')$('#inp').select()}
+function close(p,good){
+ const q=cur.q;cur.open=false;S.res[S.idx]={p,t:cur.tries,l:cur.left?1:0};S.streak=good&&cur.tries===1&&!cur.left?S.streak+1:0;
+ const fb=$('#fb');fb.className='fb '+(good?'good':'bad');
+ fb.innerHTML=(good?(cur.left?'Correcte, però has sortit de l\'examen: 0 punts.':`Correcte! +${fmt(p)} ${p===1?'punt':'punts'}`):'Has gastat els 3 intents. La solució:')+`<b class="why">${q.why}</b>`;
+ if(q.t!=='opt')$('#inp').disabled=true;else document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(k===q.ans)b.classList.add('good')});
+ $('#bSend').hidden=true;$('#bHint').hidden=true;const n=$('#bNext');n.hidden=false;n.textContent=S.idx>=NQ()-1?'Veure la nota →':'Següent avís →';setTimeout(()=>n.focus(),50);
+ vals(q,true);G.tag(tagLines(q,true));if(good){G.burst(BL[q.b].c,q.b);burst(p>0?'+'+fmt(p):'Fet',BL[q.b].c)}
+ S.idx++;if(S.idx>=NQ()){S.done=true;S.t1=Date.now();S.day=dayOf(new Date())}save();hud()}
+function next(){if(S.done)end();else ask()}
+$('#bStart').onclick=start;$('#bSend').onclick=send;$('#bNext').onclick=next;
+$('#bHint').onclick=()=>{if(!cur||!cur.open)return;cur.hint=true;$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+cur.q.hint;$('#bHint').disabled=true};
+
+/* ---------- sortides ---------- */
+function left(){if(!S||S.done||!cur||!cur.open||cur.left||$('#scrGame').hidden)return;cur.left=true;S.exits++;save();const w=$('#warn');w.hidden=false;w.textContent="Has sortit de l'examen: aquest avís val 0 punts. Pots acabar-lo igualment."}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)left()});
+window.addEventListener('blur',left);
+
+/* ---------- final i enviament ---------- */
+function payload(){const n10=nota10(),bs=blockScore();
+ return{clau:S.key,nota:fmt(n10/10),codi:S.code,sortides:String(S.exits),color:LV[S.lv].n,
+  blocs:bs.map((a,b)=>`${fmt(a.reduce((x,y)=>x+y,0))}/${a.length}`).join(' · '),durada:String(Math.round((S.t1-S.t0)/60000)),mode:S.test?'PROVA':(S.timeout?'EXAMEN (temps esgotat)':'EXAMEN')}}
+async function sendGrade(){const es=$('#eSent');es.className='sent wait';es.textContent='Enviant la nota…';$('#eRetry').hidden=true;
+ if(/FORM_ID/.test(FORM)){es.className='sent ko';es.textContent='Previsualització: aquesta còpia no envia notes.';return}
+ const p=payload(),body=new URLSearchParams();Object.keys(F).forEach(k=>body.append(F[k],p[k]));
+ try{await fetch(FORM,{method:'POST',mode:'no-cors',body});S.sent=1;S.sentAt=Date.now();save();es.className='sent ok';es.textContent='✓ Nota enviada.'}
+ catch(e){es.className='sent ko';es.textContent="No s'ha pogut enviar la nota (sense connexió?). Torna-ho a provar o ensenya el codi al professor.";$('#eRetry').hidden=false}}
+$('#eRetry').onclick=sendGrade;
+function end(){
+ show('#scrEnd');clearInterval(tick);setLvl(S.lv);$('#cTime').hidden=false;clockTick();vals(null);G.tag(null);G.pie(null);
+ const n10=nota10(),c=n10>=65?'#34D399':n10>=50?'#FBBF24':'#FF5A5A';
+ $('#eKick').textContent=`Examen ${LV[S.lv].n.toLowerCase()}${S.test?' · PROVA':''} · comprovant`;
+ $('#eTitle').textContent=S.timeout?'Temps esgotat':n10>=85?'Tot el centre comercial encès!':n10>=65?'Molt bona compra':n10>=50?'Aprovat pels pèls':'Encara queden botigues a les fosques';
+ const N=$('#eNota');N.style.setProperty('--c',c);N.innerHTML=`${fmt(n10/10)}<small> / 10</small>`;
+ const bs=blockScore();let h='';BL.forEach((b,k)=>{const a=bs[k];h+=`<tr><td>Bloc ${k+1} · ${b.n}</td><td>${fmt(a.reduce((x,y)=>x+y,0))} / ${a.length}</td></tr>`});
+ h+=`<tr><td>Sortides de l'examen</td><td>${S.exits}</td></tr>`;$('#eRes').innerHTML=h;
+ const d=new Date(S.t1),m=Math.round((S.t1-S.t0)/60000);
+ $('#eInfo').textContent=`Clau ${S.key} · ${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})}, ${d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})} · durada: ${m} min`;
+ S.code=mkCode(n10,S.exits,S.lv,S.day||dayOf(d),S.key);save();$('#eCode').textContent=S.code;
+ G.lit(-1,bs.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0));
+ $('#eAgain').hidden=!S.test;
+ if(S.sent){const es=$('#eSent');es.className='sent ok';es.textContent='✓ Nota enviada.'}else sendGrade()}
+$('#eAgain').onclick=()=>{const k=S.key;try{localStorage.removeItem(PFX+k)}catch(e){}S=null;$('#keyIn').value=k;start()};
+$('#eOther').onclick=()=>{try{localStorage.removeItem(PFX+'cur')}catch(e){}S=null;K=null;$('#keyIn').value='';$('#keyOk').hidden=true;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}menu()};
+menu();
+</script>
+</body>
+</html>
