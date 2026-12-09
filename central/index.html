@@ -100,6 +100,13 @@ details li{margin:5px 0}
 .res{width:100%;border-collapse:collapse;margin:10px 0;font-size:16px}
 .res td{border-top:1px solid var(--line);padding:6px 4px}
 .res td:last-child{text-align:right;font:700 16px var(--fh)}
+.namebox{display:block;margin-top:12px}
+.namebox span{display:block;font:600 14px var(--fh);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.namebox input{width:100%;min-height:52px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font:700 20px var(--fb)}
+.namebox.err input{border-color:var(--err);box-shadow:0 0 12px rgba(255,90,90,.35)}
+.who{font:700 22px var(--fb);color:#fff;margin:4px 0 0}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.sentok{color:var(--ok);font-weight:700}
 .code{font:700 26px var(--fh);letter-spacing:.12em;color:var(--amber);border:1px dashed var(--amber);border-radius:10px;padding:8px 14px;display:inline-block;margin:6px 0}
 .foot{background:var(--site);color:#fff;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px max(3vw,12px)}
 body.easy{font-family:'Atkinson Hyperlegible',Verdana,sans-serif;font-size:20px;line-height:1.75;letter-spacing:.03em;word-spacing:.12em}
@@ -140,13 +147,14 @@ body.easy .opt{font-size:20px}
      <li>Al final veuràs la teva <b>nota sobre 10</b>. Dura uns 30-40 minuts.</li>
     </ol>
     <p id="mNote" style="color:var(--amber);font-weight:700" hidden></p>
+    <label class="namebox" id="nameBox" hidden><span>Nom i cognoms</span><input id="nameIn" autocomplete="off" maxlength="60" placeholder="Escriu el teu nom i cognoms"></label>
     <div class="acts"><button class="btn" id="bStart">Comença el torn</button></div>
     <details>
      <summary>Per al professorat</summary>
      <ul>
       <li><b>Dos enllaços:</b> l'adreça normal és el mode <b>pràctica</b> (es pot repetir tantes vegades com es vulgui). La mateixa adreça acabada en <b>#examen</b> és el mode <b>avaluació</b>: un sol intent per ordinador i demana pantalla completa.</li>
       <li><b>Nota:</b> 24 avisos generats a l'atzar (6 per bloc), 1 punt cada un. Nota = punts : 24 · 10.</li>
-      <li><b>Recollir la nota:</b> la pantalla final mostra nota, sortides del joc, durada i un <b>codi de comprovació</b>. L'alumne te l'ensenya o en penja una captura a la tasca del Classroom. No es demana cap dada personal.</li>
+      <li><b>Recollir la nota:</b> en mode avaluació l'alumne escriu el nom abans de començar i, al final, el botó <b>Envia la nota al professor</b> obre un formulari de Google (amb el compte de l'institut) amb el nom, la nota i el codi ja posats. Les notes arriben al full «La Central - Notes avaluacio GB2», que comprova cada codi.</li>
       <li><b>Canvis d'aplicació:</b> una pàgina web no pot impedir que l'alumne canviï d'aplicació; només ho pot detectar. Cada sortida (pestanya, finestra o aplicació) posa a 0 l'avís obert i queda comptada al comprovant.</li>
       <li>El progrés es desa en aquest navegador: si es recarrega la pàgina, es continua on era.</li>
      </ul>
@@ -173,13 +181,15 @@ body.easy .opt{font-size:20px}
 
    <section class="card" id="scrEnd" hidden>
     <div class="kick" id="eKick"></div>
+    <p class="who" id="eWho" hidden></p>
     <h2 id="eTitle"></h2>
     <div class="nota" id="eNota"></div>
     <table class="res" id="eRes"></table>
     <p id="eInfo" style="color:var(--muted);font-size:15px"></p>
     <div>Codi de comprovació<br><span class="code" id="eCode"></span></div>
     <p id="eAsk"></p>
-    <div class="acts"><button class="btn" id="eAgain">Torna a jugar</button></div>
+    <div class="acts"><a class="btn" id="eSend" target="_blank" rel="noopener" hidden>Envia la nota al professor</a><button class="btn" id="eAgain">Torna a jugar</button></div>
+    <p id="eSent" hidden></p>
    </section>
   </div>
  </div>
@@ -196,6 +206,7 @@ const EXAM=/examen/i.test(location.hash+location.search);
 const KEY='central.v1.'+(EXAM?'ex':'pr');
 const BL=[{n:'El riu',c:'#22D3EE'},{n:'Del riu al circuit',c:'#A78BFA'},{n:"Llei d'Ohm",c:'#FF2E7E'},{n:'Reptes',c:'#FBBF24'}];
 const NQ=24;
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf2hVXHCI0GdzXcO1o8Djv_fB0LgHKDIytoNs06BgDvc64Q1A/viewform';
 
 /* ---------- generadors d'avisos ---------- */
 const num=(b,text,ans,unit,hint,why,sc,vals)=>({b,t:'num',text,ans,unit,hint,why,sc:sc||{v:.5,i:.5,r:.4},vals:vals||null});
@@ -376,10 +387,12 @@ function vals(q,solved){const v=$('#vals');v.innerHTML='';if(!q||!q.vals)return;
 /* ---------- joc ---------- */
 function menu(){show('#scrMenu');clearInterval(tick);$('#cTime').hidden=true;$('#cExam').hidden=!EXAM;vals(null);G.set({v:.5,i:.5,r:.4,on:1});
  const n=$('#mNote');n.hidden=true;$('#bStart').textContent=S&&!S.done?'Continua el torn':'Comença el torn';
- if(EXAM){n.hidden=false;n.textContent='Mode avaluació: tens un sol intent. Es posarà en pantalla completa.'}
+ if(EXAM){n.hidden=false;n.textContent='Mode avaluació: tens un sol intent. Es posarà en pantalla completa.';$('#nameBox').hidden=!!(S&&S.name)}
  if(S&&S.done){end();}}
 function start(){
- if(!S||S.done){S={qs:makeQs(),idx:0,res:[],exits:0,t0:Date.now(),done:false,streak:0};save()}
+ let nm='';
+ if(EXAM&&!(S&&S.name)){nm=$('#nameIn').value.trim().replace(/\s+/g,' ');if(nm.split(' ').length<2||nm.length<5){$('#nameBox').classList.add('err');$('#nameIn').focus();$('#mNote').textContent='Escriu el teu nom i cognoms abans de començar.';return}}
+ if(!S||S.done){S={qs:makeQs(),idx:0,res:[],exits:0,t0:Date.now(),done:false,streak:0,name:nm};save()}
  if(EXAM){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
  clearInterval(tick);tick=setInterval(clockTick,1000);$('#cTime').hidden=false;clockTick();
  show('#scrGame');ask()}
@@ -436,7 +449,13 @@ function end(){
  const d=new Date(S.t1),m=Math.round((S.t1-S.t0)/60000);
  $('#eInfo').textContent=`${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})}, ${d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})} · durada: ${m} min`;
  $('#eCode').textContent=mkCode(n10,S.exits,EXAM?1:0,S.day||dayOf(d));
- $('#eAsk').textContent=EXAM?"Ensenya aquesta pantalla al professor o fes-ne una captura i entrega-la a la tasca del Classroom.":"Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";
+ const code=$('#eCode').textContent,w=$('#eWho');w.hidden=!S.name;w.textContent=S.name||'';
+ $('#eAsk').innerHTML=EXAM?"<b>Últim pas:</b> prem <b>Envia la nota al professor</b>. S'obrirà un formulari amb el teu nom, la nota i el codi ja posats: comprova el nom i prem <b>Envia</b> al formulari.":"Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";
+ const sb=$('#eSend'),es=$('#eSent');sb.hidden=!EXAM;
+ if(EXAM){sb.href=FORM+'?usp=pp_url&entry.466964733='+encodeURIComponent(S.name||'')+'&entry.697804082='+encodeURIComponent(code)+'&entry.684800931='+encodeURIComponent(fmt(n10/10));
+  const msg=t=>{es.hidden=false;es.className='sentok';es.textContent=t};
+  sb.onclick=()=>{S.sent=1;save();msg("S'ha obert el formulari. Recorda prémer Envia allà. Si no s'ha obert, torna a prémer el botó.")};
+  if(S.sent)msg("Ja has obert el formulari. Si no hi vas prémer Envia, torna a prémer el botó.")}
  $('#eAgain').hidden=EXAM}
 menu();
 </script>
