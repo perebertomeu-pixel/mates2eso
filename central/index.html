@@ -188,7 +188,7 @@ body.easy .opt{font-size:20px}
     <p id="eInfo" style="color:var(--muted);font-size:15px"></p>
     <div>Codi de comprovació<br><span class="code" id="eCode"></span></div>
     <p id="eAsk"></p>
-    <div class="acts"><a class="btn" id="eSend" target="_blank" rel="noopener" hidden>Envia la nota al professor</a><button class="btn" id="eAgain">Torna a jugar</button></div>
+    <div class="acts"><a class="btn" id="eSend" hidden>Envia la nota al professor</a><button class="btn" id="eAgain">Torna a jugar</button></div>
     <p id="eSent" hidden></p>
    </section>
   </div>
@@ -450,12 +450,13 @@ function end(){
  $('#eInfo').textContent=`${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})}, ${d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})} · durada: ${m} min`;
  $('#eCode').textContent=mkCode(n10,S.exits,EXAM?1:0,S.day||dayOf(d));
  const code=$('#eCode').textContent,w=$('#eWho');w.hidden=!S.name;w.textContent=S.name||'';
- $('#eAsk').innerHTML=EXAM?"<b>Últim pas:</b> prem <b>Envia la nota al professor</b>. S'obrirà un formulari amb el teu nom, la nota i el codi ja posats: comprova el nom i prem <b>Envia</b> al formulari.":"Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";
+ $('#eAsk').innerHTML=EXAM?"<b>Últim pas:</b> prem <b>Envia la nota al professor</b>. S'obrirà un formulari amb el teu nom, la nota i el codi ja posats: marca la casella del correu i prem <b>Envia</b> al final del formulari. Has d'arribar a veure «S'ha enregistrat la teva resposta».":"Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";
  const sb=$('#eSend'),es=$('#eSent');sb.hidden=!EXAM;
  if(EXAM){sb.href=FORM+'?usp=pp_url&entry.466964733='+encodeURIComponent(S.name||'')+'&entry.697804082='+encodeURIComponent(code)+'&entry.684800931='+encodeURIComponent(fmt(n10/10));
   const msg=t=>{es.hidden=false;es.className='sentok';es.textContent=t};
-  sb.onclick=()=>{S.sent=1;save();msg("S'ha obert el formulari. Recorda prémer Envia allà. Si no s'ha obert, torna a prémer el botó.")};
-  if(S.sent)msg("Ja has obert el formulari. Si no hi vas prémer Envia, torna a prémer el botó.")}
+  sb.onclick=()=>{S.sent=1;save();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+  if(S.sent)msg("Ja has obert el formulari. Si no hi vas prémer Envia, torna a prémer el botó.");
+  const fb=document.createElement('p');fb.style.cssText='font-size:15px;color:var(--muted)';fb.textContent="Si el formulari no funciona, envia el codi al professor per correu.";es.after(fb)}
  $('#eAgain').hidden=EXAM}
 menu();
 </script>
