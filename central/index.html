@@ -203,10 +203,12 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const fmt=n=>String(Math.round(n*1000)/1000).replace('.',',');
 const cl=x=>Math.max(0,Math.min(1,x));
 const EXAM=/examen/i.test(location.hash+location.search);
-const KEY='central.v1.'+(EXAM?'ex':'pr');
+const GRP=(/gb1/i.test(location.hash+location.search))?'GB1':'';
+const KEY='central.v1.'+(EXAM?'ex':'pr')+(GRP?'.'+GRP.toLowerCase():'');
+const AUTO=GRP==='GB1';
 const BL=[{n:'El riu',c:'#22D3EE'},{n:'Del riu al circuit',c:'#A78BFA'},{n:"Llei d'Ohm",c:'#FF2E7E'},{n:'Reptes',c:'#FBBF24'}];
 const NQ=24;
-const FORM='https://docs.google.com/forms/d/e/1FAIpQLSf2hVXHCI0GdzXcO1o8Djv_fB0LgHKDIytoNs06BgDvc64Q1A/viewform';
+const FORM=AUTO?'https://docs.google.com/forms/d/e/1FAIpQLSe1BiZzVlDM6eoS6MKuMDp_VX8nPZ_J5s74060DNV6CprCpVg/viewform':'https://docs.google.com/forms/d/e/1FAIpQLSf2hVXHCI0GdzXcO1o8Djv_fB0LgHKDIytoNs06BgDvc64Q1A/viewform';
 
 /* ---------- generadors d'avisos ---------- */
 const num=(b,text,ans,unit,hint,why,sc,vals)=>({b,t:'num',text,ans,unit,hint,why,sc:sc||{v:.5,i:.5,r:.4},vals:vals||null});
@@ -385,7 +387,7 @@ function burst(txt,c){const b=document.createElement('div');b.className='burst';
 function vals(q,solved){const v=$('#vals');v.innerHTML='';if(!q||!q.vals)return;q.vals.forEach(([k,x])=>{const d=document.createElement('div');const isQ=String(x).startsWith('?');d.className='val'+(isQ&&!solved?' q':'');d.innerHTML=`<small>${k}</small>${isQ&&solved?fmt(q.ans)+' '+(q.unit||''):x}`;v.append(d)})}
 
 /* ---------- joc ---------- */
-function menu(){show('#scrMenu');clearInterval(tick);$('#cTime').hidden=true;$('#cExam').hidden=!EXAM;vals(null);G.set({v:.5,i:.5,r:.4,on:1});
+function menu(){show('#scrMenu');clearInterval(tick);$('#cTime').hidden=true;$('#cExam').hidden=!EXAM;$('#cExam').textContent=GRP?'AVALUACIÓ · '+GRP:'AVALUACIÓ';vals(null);G.set({v:.5,i:.5,r:.4,on:1});
  const n=$('#mNote');n.hidden=true;$('#bStart').textContent=S&&!S.done?'Continua el torn':'Comença el torn';
  if(EXAM){n.hidden=false;n.textContent='Mode avaluació: tens un sol intent. Es posarà en pantalla completa.';$('#nameBox').hidden=!!(S&&S.name)}
  if(S&&S.done){end();}}
@@ -450,13 +452,25 @@ function end(){
  $('#eInfo').textContent=`${d.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})}, ${d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})} · durada: ${m} min`;
  $('#eCode').textContent=mkCode(n10,S.exits,EXAM?1:0,S.day||dayOf(d));
  const code=$('#eCode').textContent,w=$('#eWho');w.hidden=!S.name;w.textContent=S.name||'';
- $('#eAsk').innerHTML=EXAM?"<b>Últim pas:</b> prem <b>Envia la nota al professor</b>. S'obrirà un formulari amb el teu nom, la nota i el codi ja posats: marca la casella del correu i prem <b>Envia</b> al final del formulari. Has d'arribar a veure «S'ha enregistrat la teva resposta».":"Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";
- const sb=$('#eSend'),es=$('#eSent');sb.hidden=!EXAM;
- if(EXAM){sb.href=FORM+'?usp=pp_url&entry.466964733='+encodeURIComponent(S.name||'')+'&entry.697804082='+encodeURIComponent(code)+'&entry.684800931='+encodeURIComponent(fmt(n10/10));
-  const msg=t=>{es.hidden=false;es.className='sentok';es.textContent=t};
+ const sb=$('#eSend'),es=$('#eSent');
+ const msg=(t,ok)=>{es.hidden=false;es.className=ok?'sentok':'';es.style.color=ok?'':'var(--amber)';es.style.fontWeight='700';es.textContent=t};
+ if(EXAM&&AUTO){
+  $('#eAsk').innerHTML="La nota s'envia sola al professor. Espera a veure <b>✓ Nota enviada</b> abans de tancar.";
+  sb.removeAttribute('href');sb.textContent='Torna a enviar la nota';sb.hidden=true;
+  const send=()=>{msg('Enviant la nota…',false);sb.hidden=true;
+   const b=new URLSearchParams({'entry.466964733':S.name||'','entry.697804082':code,'entry.684800931':fmt(n10/10)});
+   fetch(FORM.replace('/viewform','/formResponse'),{method:'POST',mode:'no-cors',body:b})
+    .then(()=>{S.sent=1;save();msg('✓ Nota enviada al professor. Ja pots tancar.',true)})
+    .catch(()=>{msg("No s'ha pogut enviar (potser no hi ha connexió). Torna-ho a provar o ensenya aquesta pantalla al professor.",false);sb.hidden=false})};
+  sb.onclick=e=>{e.preventDefault();send()};
+  if(S.sent)msg('✓ Nota enviada al professor. Ja pots tancar.',true);else send();
+ }else if(EXAM){
+  $('#eAsk').innerHTML="<b>Últim pas:</b> prem <b>Envia la nota al professor</b>. S'obrirà un formulari amb el teu nom, la nota i el codi ja posats: marca la casella del correu i prem <b>Envia</b> al final del formulari. Has d'arribar a veure «S'ha enregistrat la teva resposta».";
+  sb.hidden=false;sb.href=FORM+'?usp=pp_url&entry.466964733='+encodeURIComponent(S.name||'')+'&entry.697804082='+encodeURIComponent(code)+'&entry.684800931='+encodeURIComponent(fmt(n10/10));
   sb.onclick=()=>{S.sent=1;save();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
-  if(S.sent)msg("Ja has obert el formulari. Si no hi vas prémer Envia, torna a prémer el botó.");
-  const fb=document.createElement('p');fb.style.cssText='font-size:15px;color:var(--muted)';fb.textContent="Si el formulari no funciona, envia el codi al professor per correu.";es.after(fb)}
+  if(S.sent)msg("Ja has obert el formulari. Si no hi vas prémer Envia, torna a prémer el botó.",true);
+  const fb=document.createElement('p');fb.style.cssText='font-size:15px;color:var(--muted)';fb.textContent="Si el formulari no funciona, envia el codi al professor per correu.";es.after(fb);
+ }else{$('#eAsk').innerHTML="Aquesta és la teva nota de pràctica. Pots tornar a jugar per millorar-la: els avisos canvien cada vegada.";sb.hidden=true}
  $('#eAgain').hidden=EXAM}
 menu();
 </script>
