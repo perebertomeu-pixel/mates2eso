@@ -135,7 +135,7 @@ def slips_html(als, grup):
     for i in range(0, len(als), per):
         cells = ''.join(f'''<div class="s"><div class="t"><span class="nm">{E(a["nom"])}</span><span class="g">{E(a["grup"])}</span></div>
 <div><div class="kl">La teva clau</div><div class="key">{E(a["key"])}</div></div>
-<div class="i">Obre <b>Preu Final</b> des del Classroom i escriu aquesta clau. És personal: no la deixis a ningú.</div></div>''' for a in als[i:i+per])
+<div class="i">Obre <b>mates-estatut.github.io/pf</b> (o Preu Final al Classroom) i escriu aquesta clau. És personal: no la deixis a ningú.</div></div>''' for a in als[i:i+per])
         pages.append(f'<div class="pg">{cells}</div>')
     return f'<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><style>{SLIP_CSS}</style></head><body>{"".join(pages)}</body></html>'
 
