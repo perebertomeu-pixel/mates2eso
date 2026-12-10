@@ -126,16 +126,25 @@ SLIP_CSS = FONTS + '''
 .s .kl{font-size:8pt;text-transform:uppercase;letter-spacing:.12em;margin-bottom:1mm}
 .s .key{font:700 30pt/1 Chakra;letter-spacing:.32em}
 .s .i{font-size:8.5pt;line-height:1.3}
+.s.prof{border:2.5px solid #000}.s.prof .key{font-size:24pt;letter-spacing:.12em}
 h2{font:700 12pt Chakra;margin:0 0 3mm;grid-column:1/-1}
 '''
+
+
+def slip(a):
+    if a.get('prof'):
+        return f'''<div class="s prof"><div class="t"><span class="nm">{E(a["nom"])}</span><span class="g">{E(a["grup"])}</span></div>
+<div><div class="kl">Paraula de la pissarra (per mostrar la nota)</div><div class="key">{E(a["paraula"])}</div></div>
+<div class="i">Clau del professor per provar l'examen d'aquest grup: <b>{E(a["key"])}</b>. La paraula només funciona amb les claus d'aquest grup. Escriu-la a la pissarra quan vulguis que vegin la nota.</div></div>'''
+    return f'''<div class="s"><div class="t"><span class="nm">{E(a["nom"])}</span><span class="g">{E(a["grup"])}</span></div>
+<div><div class="kl">La teva clau</div><div class="key">{E(a["key"])}</div></div>
+<div class="i">Obre <b>mates-estatut.github.io/pf</b> (o Preu Final al Classroom) i escriu aquesta clau. És personal: no la deixis a ningú.</div></div>'''
 
 
 def slips_html(als, grup):
     pages, per = [], 10
     for i in range(0, len(als), per):
-        cells = ''.join(f'''<div class="s"><div class="t"><span class="nm">{E(a["nom"])}</span><span class="g">{E(a["grup"])}</span></div>
-<div><div class="kl">La teva clau</div><div class="key">{E(a["key"])}</div></div>
-<div class="i">Obre <b>mates-estatut.github.io/pf</b> (o Preu Final al Classroom) i escriu aquesta clau. És personal: no la deixis a ningú.</div></div>''' for a in als[i:i+per])
+        cells = ''.join(slip(a) for a in als[i:i+per])
         pages.append(f'<div class="pg">{cells}</div>')
     return f'<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8"><style>{SLIP_CSS}</style></head><body>{"".join(pages)}</body></html>'
 
@@ -159,10 +168,11 @@ async def main(alf, rf, out):
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         for g in sorted(set(a['grup'] for a in als)):
-            ga = sorted([a for a in als if a['grup'] == g], key=lambda a: a['nom'])
+            ga = sorted([a for a in als if a['grup'] == g], key=lambda a: (not a.get('prof'), a['nom']))
             await to_pdf(b, slips_html(ga, g), f'{out}/Paperets {g}.pdf'); made.append(f'Paperets {g}.pdf')
             secs = []
             for a in ga:
+                if a.get('prof'): continue
                 r, n = first_response(rows, a['key'], test=g == 'PROVA')
                 if not r: continue
                 sec = exam_html(a, r, n); secs.append(sec)
