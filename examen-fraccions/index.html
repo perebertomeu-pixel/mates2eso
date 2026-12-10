@@ -154,9 +154,9 @@ body.easy .val{font-size:19px}
     <details>
      <summary>Per al professorat</summary>
      <ul>
-      <li><b>Claus:</b> cada alumne escriu la clau del seu paperet. El color (nivell) va dins la clau: taronja, verd, blau (dislèxia/discalcúlia) o lila. Si la clau està mal escrita, surt «Clau no vàlida».</li>
+      <li><b>Claus:</b> cada alumne escriu la clau del seu paperet. Cada clau obre la versió de l'examen que li toca. Si la clau està mal escrita, surt «Clau no vàlida».</li>
       <li><b>Claus de prova:</b> el professorat té una clau de prova per a cada color; es pot repetir i la nota arriba al full marcada com a PROVA.</li>
-      <li><b>Nota:</b> avisos a l'atzar per blocs, 1 punt cada un. Nota = punts : nombre d'avisos · 10. Taronja 15 avisos, verd 18, blau 12, lila 15.</li>
+      <li><b>Nota:</b> avisos a l'atzar per blocs, 1 punt cada un. Nota = punts : nombre d'avisos · 10.</li>
       <li><b>Recollida:</b> en acabar, la nota s'envia sola al full de notes (sense formulari visible). El codi de comprovació queda a la pantalla.</li>
       <li><b>Un intent per clau:</b> en aquest ordinador no es pot repetir una clau ja feta. Al full, si una clau arriba dues vegades, compta la primera.</li>
       <li><b>Canvis d'aplicació:</b> una pàgina web no pot impedir-los; només els detecta. Cada sortida posa a 0 l'avís obert i queda comptada.</li>
@@ -340,7 +340,8 @@ const NQ=()=>S.qs.length;
 const pts=()=>S.res.reduce((a,r)=>a+(r?r.p:0),0);
 const nota10=()=>Math.round(pts()/NQ()*100);
 const show=id=>['#scrMenu','#scrGame','#scrEnd'].forEach(s=>$(s).hidden=s!==id);
-const setLvl=lv=>{const L=LV[lv];document.documentElement.style.setProperty('--lvl',L.c);const c=$('#cLvl');c.hidden=false;c.textContent=L.n.toUpperCase()+(S&&S.test?' · PROVA':'')};
+const NEUT='#22D3EE';
+const setLvl=lv=>{const L=LV[lv],t=S&&S.test;document.documentElement.style.setProperty('--lvl',t?L.c:NEUT);const c=$('#cLvl');c.hidden=!t;c.textContent=t?'PROVA · '+L.n.toUpperCase():''};
 
 /* ---------- codi de comprovació ---------- */
 const dayOf=d=>Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
@@ -425,7 +426,7 @@ const blockScore=()=>BL.map((_,b)=>S.qs.map((q,i)=>q.b===b?(S.res[i]?S.res[i].p:
 
 /* ---------- menú i clau ---------- */
 function keyPreview(){const ki=keyInfo($('#keyIn').value),o=$('#keyOk');$('#keyBox').classList.remove('err');
- if(!ki){o.hidden=true;return null}o.hidden=false;document.documentElement.style.setProperty('--lvl',LV[ki.lv].c);$('#keyTxt').textContent=`Clau correcta · examen ${LV[ki.lv].n.toLowerCase()}${ki.test?' (prova del professorat)':''}`;return ki}
+ if(!ki){o.hidden=true;return null}o.hidden=false;document.documentElement.style.setProperty('--lvl',ki.test?LV[ki.lv].c:NEUT);$('#keyTxt').textContent=ki.test?`Clau de prova del professorat · examen ${LV[ki.lv].n.toLowerCase()}`:'Clau correcta';return ki}
 $('#keyIn').oninput=keyPreview;
 $('#keyIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}};
 function menu(){show('#scrMenu');clearInterval(tick);$('#cTime').hidden=true;$('#cLvl').hidden=true;vals(null);G.tag(null);G.pie(null);G.lit(-1,[0,0,0]);
@@ -505,7 +506,7 @@ $('#eRetry').onclick=sendGrade;
 function end(){
  show('#scrEnd');clearInterval(tick);setLvl(S.lv);$('#cTime').hidden=false;clockTick();vals(null);G.tag(null);G.pie(null);
  const n10=nota10(),c=n10>=65?'#34D399':n10>=50?'#FBBF24':'#FF5A5A';
- $('#eKick').textContent=`Examen ${LV[S.lv].n.toLowerCase()}${S.test?' · PROVA':''} · comprovant`;
+ $('#eKick').textContent=S.test?`Prova · examen ${LV[S.lv].n.toLowerCase()} · comprovant`:'Comprovant';
  $('#eTitle').textContent=S.timeout?'Temps esgotat':n10>=85?'Tot el centre comercial encès!':n10>=65?'Molt bona compra':n10>=50?'Aprovat pels pèls':'Encara queden botigues a les fosques';
  const N=$('#eNota');N.style.setProperty('--c',c);N.innerHTML=`${fmt(n10/10)}<small> / 10</small>`;
  const bs=blockScore();let h='';BL.forEach((b,k)=>{const a=bs[k];h+=`<tr><td>Bloc ${k+1} · ${b.n}</td><td>${fmt(a.reduce((x,y)=>x+y,0))} / ${a.length}</td></tr>`});
