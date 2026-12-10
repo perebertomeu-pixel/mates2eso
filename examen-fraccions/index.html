@@ -214,7 +214,7 @@ const LV=[{id:'t',n:'Taronja',c:'#FB923C',sub:'nivell bàsic',cnt:[5,4,6]},{id:'
 const BL=[{n:'Descomptes',c:'#FF2E7E'},{n:'Descomptes encadenats',c:'#22D3EE'},{n:'Fraccions',c:'#FBBF24'}];
 const MIN=50;
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSfg0FsFa4ha2SQm1yBdGEtcfcxP5AeFhemZOdZd3T5oKdIvTA/formResponse';
-const F={clau:'entry.466964733',codi:'entry.697804082',nota:'entry.684800931',sortides:'entry.1295996676',color:'entry.829892975',blocs:'entry.1008138307',durada:'entry.373990906',mode:'entry.1093432071'};
+const F={clau:'entry.466964733',codi:'entry.697804082',nota:'entry.684800931',sortides:'entry.1295996676',color:'entry.829892975',blocs:'entry.1008138307',durada:'entry.373990906',mode:'entry.1093432071',detall:'entry.1291774046'};
 const TEST={TARONJA:0,VERD:1,BLAU:2,LILA:3};
 
 /* ---------- claus ---------- */
@@ -449,20 +449,24 @@ function start(){
 function left_s(){return Math.max(0,MIN*60-Math.floor((Date.now()-S.t0)/1000))}
 function clockTick(){if(!S)return;const s=S.done?Math.max(0,MIN*60-Math.floor((S.t1-S.t0)/1000)):left_s(),c=$('#cTime');c.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');c.classList.toggle('low',!S.done&&s<=300);
  if(!S.done&&s<=0)timeUp()}
-function timeUp(){if(S.done)return;if(cur&&cur.open){cur.open=false}for(let i=S.idx;i<NQ();i++)if(!S.res[i])S.res[i]={p:0,t:0,l:0,x:1};S.idx=NQ();S.done=true;S.t1=Math.min(Date.now(),S.t0+MIN*60000);S.day=dayOf(new Date());S.timeout=1;save();end()}
+function timeUp(){if(S.done)return;if(cur&&cur.open){cur.open=false;if(!S.res[S.idx])S.res[S.idx]={p:0,t:cur.tries,l:cur.left?1:0,h:cur.hint?1:0,a:cur.attempts,x:1}}for(let i=S.idx;i<NQ();i++)if(!S.res[i])S.res[i]={p:0,t:0,l:0,x:1,a:[]};S.pend=null;S.idx=NQ();S.done=true;S.t1=Math.min(Date.now(),S.t0+MIN*60000);S.day=dayOf(new Date());S.timeout=1;save();end()}
 function hud(){const N=NQ();$('#gNum').textContent=`Avís ${Math.min(S.idx+1,N)} de ${N}`;$('#gPts').textContent=`${fmt(pts())} punts`;
  const st=$('#gStreak');st.hidden=S.streak<3;st.textContent=`Ratxa × ${S.streak}`;
  const p=$('#gProg');p.innerHTML='';S.qs.forEach((q,k)=>{const i=document.createElement('i'),r=S.res[k];if(k&&S.qs[k-1].b!==q.b)i.className='g';if(r)i.classList.add(r.p>=1?'ok':r.p>0?'half':'ko');else if(k===S.idx)i.classList.add('cur');p.append(i)});
  const bs=blockScore();G.lit(S.qs[Math.min(S.idx,NQ()-1)].b,bs.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0))}
 function ask(){
- const q=S.qs[S.idx];cur={q,tries:0,hint:false,left:false,open:true,sel:-1};
+ const q=S.qs[S.idx];cur={q,tries:0,hint:false,left:false,open:true,sel:-1,attempts:[]};
+ const pd=S.pend&&S.pend.i===S.idx?S.pend:null;if(pd){cur.attempts=pd.a.slice();cur.tries=pd.a.length;cur.hint=!!pd.h;cur.left=!!pd.l}
  hud();$('#warn').hidden=true;$('#hint').hidden=true;$('#fb').className='fb';$('#fb').innerHTML='';
  $('#bNext').hidden=true;$('#bSend').hidden=false;$('#bHint').hidden=false;$('#bHint').disabled=false;
  const B=BL[q.b];$('#qKick').textContent=`Bloc ${q.b+1} · ${B.n}`;$('#qKick').style.setProperty('--c',B.c);
  $('#qText').innerHTML=q.text;const A=$('#qAns');A.innerHTML='';
  if(q.t==='num'||q.t==='frac'){A.innerHTML=`<label class="ans"><input id="inp" inputmode="${q.t==='frac'?'text':'decimal'}" autocomplete="off" aria-label="Resposta" placeholder="${q.t==='frac'?'a/b':'?'}"><span>${q.unit||''}</span></label>${q.t==='frac'?'<p class="fhelp">Escriu la fracció amb una barra, per exemple 3/5.</p>':''}`;const i=$('#inp');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cur.open?send():next()}};setTimeout(()=>i.focus(),50)}
  else{const d=document.createElement('div');d.className='opts';q.opts.forEach((o,k)=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.onclick=()=>{if(!cur.open)return;cur.sel=k;d.querySelectorAll('.opt').forEach((x,j)=>x.classList.toggle('sel',j===k))};d.append(b)});A.append(d)}
- vals(q,false);G.tag(tagLines(q,false));G.pie(q.pie)}
+ vals(q,false);G.tag(tagLines(q,false));G.pie(q.pie);
+ if(pd){if(q.t==='opt')document.querySelectorAll('.opt').forEach(b=>{if(pd.a.some(x=>x[0]===b.textContent)){b.classList.add('bad');b.disabled=true}});
+  if(cur.hint){$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+q.hint;$('#bHint').disabled=true}
+  if(cur.tries){const fb=$('#fb');fb.className='fb bad';fb.textContent=`Et ${3-cur.tries===1?'queda 1 intent':'queden '+(3-cur.tries)+' intents'}.`}}}
 function parseNum(raw){raw=String(raw).trim().replace(/\s/g,'').replace(/€|%/g,'');if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw))raw=raw.replace(/\./g,'');raw=raw.replace(',','.');if(raw===''||isNaN(Number(raw)))return null;return Number(raw)}
 function parseFrac(raw){const m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(raw));if(!m)return null;const a=+m[1],b=+m[2];return b?[a,b]:null}
 function send(){
@@ -470,14 +474,14 @@ function send(){
  if(q.t==='num'){const v=parseNum($('#inp').value);if(v===null){fb.className='fb';fb.textContent='Escriu un nombre.';return}good=Math.abs(v-q.ans)<=1e-6*Math.max(1,Math.abs(q.ans))}
  else if(q.t==='frac'){const v=parseFrac($('#inp').value);if(!v){fb.className='fb';fb.textContent='Escriu una fracció amb una barra, per exemple 3/5.';return}good=v[0]*q.ans[1]===v[1]*q.ans[0]}
  else{if(cur.sel<0){fb.className='fb';fb.textContent='Tria una resposta.';return}good=cur.sel===q.ans}
- cur.tries++;
+ cur.tries++;cur.attempts.push([q.t==='opt'?q.opts[cur.sel]:$('#inp').value.trim(),good?1:0]);savePend();
  if(good){let p=[1,.5,.25][cur.tries-1]-(cur.hint?.25:0);if(cur.left)p=0;p=Math.max(0,p);close(p,true);return}
  if(q.t==='opt'){const bs=document.querySelectorAll('.opt');bs[cur.sel].classList.add('bad');bs[cur.sel].classList.remove('sel');bs[cur.sel].disabled=true;cur.sel=-1}
  if(cur.tries>=3){close(0,false);return}
  fb.className='fb bad';fb.textContent=`No és correcte. Et ${3-cur.tries===1?'queda 1 intent':'queden 2 intents'}.`;
  if(q.t!=='opt')$('#inp').select()}
 function close(p,good){
- const q=cur.q;cur.open=false;S.res[S.idx]={p,t:cur.tries,l:cur.left?1:0};S.streak=good&&cur.tries===1&&!cur.left?S.streak+1:0;
+ const q=cur.q;cur.open=false;S.res[S.idx]={p,t:cur.tries,l:cur.left?1:0,h:cur.hint?1:0,a:cur.attempts};S.pend=null;S.streak=good&&cur.tries===1&&!cur.left?S.streak+1:0;
  const fb=$('#fb');fb.className='fb '+(good?'good':'bad');
  fb.innerHTML=(good?(cur.left?'Correcte, però has sortit de l\'examen: 0 punts.':`Correcte! +${fmt(p)} ${p===1?'punt':'punts'}`):'Has gastat els 3 intents. La solució:')+`<b class="why">${q.why}</b>`;
  if(q.t!=='opt')$('#inp').disabled=true;else document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(k===q.ans)b.classList.add('good')});
@@ -486,17 +490,27 @@ function close(p,good){
  S.idx++;if(S.idx>=NQ()){S.done=true;S.t1=Date.now();S.day=dayOf(new Date())}save();hud()}
 function next(){if(S.done)end();else ask()}
 $('#bStart').onclick=start;$('#bSend').onclick=send;$('#bNext').onclick=next;
-$('#bHint').onclick=()=>{if(!cur||!cur.open)return;cur.hint=true;$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+cur.q.hint;$('#bHint').disabled=true};
+function savePend(){if(!S||!cur||!cur.open)return;S.pend={i:S.idx,a:cur.attempts,h:cur.hint?1:0,l:cur.left?1:0};save()}
+$('#bHint').onclick=()=>{if(!cur||!cur.open)return;cur.hint=true;savePend();$('#hint').hidden=false;$('#hint').innerHTML='<b>Pista:</b> '+cur.q.hint;$('#bHint').disabled=true};
 
 /* ---------- sortides ---------- */
-function left(){if(!S||S.done||!cur||!cur.open||cur.left||$('#scrGame').hidden)return;cur.left=true;S.exits++;save();const w=$('#warn');w.hidden=false;w.textContent="Has sortit de l'examen: aquest avís val 0 punts. Pots acabar-lo igualment."}
+function left(){if(!S||S.done||!cur||!cur.open||cur.left||$('#scrGame').hidden)return;cur.left=true;S.exits++;savePend();save();const w=$('#warn');w.hidden=false;w.textContent="Has sortit de l'examen: aquest avís val 0 punts. Pots acabar-lo igualment."}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)left()});
 window.addEventListener('blur',left);
 
 /* ---------- final i enviament ---------- */
 function payload(){const n10=nota10(),bs=blockScore();
  return{clau:S.key,nota:fmt(n10/10),codi:S.code,sortides:String(S.exits),color:LV[S.lv].n,
-  blocs:bs.map((a,b)=>`${fmt(a.reduce((x,y)=>x+y,0))}/${a.length}`).join(' · '),durada:String(Math.round((S.t1-S.t0)/60000)),mode:S.test?'PROVA':(S.timeout?'EXAMEN (temps esgotat)':'EXAMEN')}}
+  blocs:bs.map((a,b)=>`${fmt(a.reduce((x,y)=>x+y,0))}/${a.length}`).join(' · '),durada:String(Math.round((S.t1-S.t0)/60000)),mode:S.test?'PROVA':(S.timeout?'EXAMEN (temps esgotat)':'EXAMEN'),detall:detall()}}
+const clean=s=>String(s).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/[|\r\n]+/g,' / ').replace(/\s+/g,' ').trim();
+const ORD=['1r','2n','3r'];
+function detall(){const d0=new Date(S.t0),d1=new Date(S.t1),hm=d=>d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'});
+ const L=[`#Inici: ${d0.toLocaleDateString('ca-ES')} ${hm(d0)} · Final: ${hm(d1)} · Durada: ${Math.round((S.t1-S.t0)/60000)} min · Temps esgotat: ${S.timeout?'sí':'no'} · Sortides de l'examen: ${S.exits}`];
+ S.qs.forEach((q,i)=>{const r=S.res[i]||{p:0,a:[]};const a=r.a||[];
+  const resp=a.length?a.map((x,j)=>`${ORD[j]}: ${clean(x[0])||'(buit)'} ${x[1]?'✓':'✗'}`).join(' · ')+(a.length<3&&!a.some(x=>x[1])?(r.x?' · (temps esgotat)':''):''):(r.x?'No respost (temps esgotat)':'No respost');
+  const txt=clean(q.text)+(q.t==='opt'?' Opcions: '+q.opts.map(clean).join(' / '):'');
+  L.push([i+1,BL[q.b].n,txt,resp,r.h?'Sí':'No',r.l?'Sí':'No',fmt(r.p||0),clean(ansTxt(q))].join('|'))});
+ return L.join('\n')}
 async function sendGrade(){const es=$('#eSent');es.className='sent wait';es.textContent='Enviant la nota…';$('#eRetry').hidden=true;
  if(/FORM_ID/.test(FORM)){es.className='sent ko';es.textContent='Previsualització: aquesta còpia no envia notes.';return}
  const p=payload(),body=new URLSearchParams();Object.keys(F).forEach(k=>body.append(F[k],p[k]));
