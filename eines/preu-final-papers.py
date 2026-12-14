@@ -2,6 +2,7 @@
 Ús: python3 papers.py alumnes.json respostes.json sortida/
 alumnes.json: [{"key","nom","grup","color"}]; respostes.json: files del full (amb capçalera).
 """
+NIVELL={"Taronja":"Fàcil (taronja)","Verd":"Normal (verd)","Blau":"Dislèxia (blau)","Lila":"Repte (lila)"}
 import json, sys, os, re, html, asyncio, datetime
 from playwright.async_api import async_playwright
 
@@ -78,7 +79,7 @@ def exam_html(al, r, nenv):
 <header><div class="k">Mates 2n ESO · Institut L'Estatut · Curs 2026-27</div><h1>{E(TITLE)}</h1></header>
 <div class="top"><div class="who">
 <div><span>Alumne</span><b>{E(al["nom"])}</b></div><div><span>Grup</span><b>{E(al["grup"])}</b></div>
-<div><span>Nivell</span><b>{E(al["color"])}</b></div><div><span>Clau</span><b>{E(al["key"])}</b></div>
+<div><span>Nivell</span><b>{E(NIVELL.get(al["color"],al["color"]))}</b></div><div><span>Clau</span><b>{E(al["key"])}</b></div>
 <div class="w"><span>Realització</span><b>{E(head or r["Marca de temps"])}</b></div>
 <div class="w"><span>Punts per bloc</span><b>{E(blocs)}</b></div>
 </div><div class="nota"><span>Nota</span><b>{E(nota)}</b><small>sobre 10</small>{'<em>Temps esgotat</em>' if timeout else ''}</div></div>
